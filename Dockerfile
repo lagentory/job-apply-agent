@@ -2,7 +2,7 @@
 # (tech-design 18). Build: docker compose build   Run: docker compose up -d   UI: http://localhost:8765
 # The React web app (web-ui/, docs/workflow/14-ui-redesign-plan.md): built here with Node, copied into the Python image.
 # Node is only in this build stage, never in the final image.
-FROM node:24-slim AS web
+FROM node:25-slim AS web
 WORKDIR /web-ui
 COPY web-ui/package.json web-ui/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
