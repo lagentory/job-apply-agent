@@ -4,6 +4,7 @@
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)
 ![Runs in Docker](https://img.shields.io/badge/runs%20in-Docker-2496ED.svg)
 ![Windows | macOS](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-lightgrey.svg)
+[![Discord](https://img.shields.io/badge/chat-Discord-5865F2.svg?logo=discord&logoColor=white)](https://discord.gg/qUwmQeCcZ)
 
 **An AI agent that searches LinkedIn for the jobs you want, prepares the applications, and sends only the ones you
 approve, all from your own computer.**
@@ -210,13 +211,18 @@ Job Apply Agent is built to help one person apply to jobs that really fit them, 
 - **One account, your own.** Don't run it for other people's LinkedIn accounts or as a service.
 - **Respect LinkedIn.** Expect LinkedIn to notice automated use; see the disclaimer below.
 
+## Community
+
+**[Join us on Discord](https://discord.gg/qUwmQeCcZ)** to ask questions, share how you use the agent, and hear about new
+releases. Never post your API keys, LinkedIn session or personal details there.
+
 ## Contributing
 
 Contributions are welcome: bug reports, fixes, new model providers, and documentation. See
 **[CONTRIBUTING.md](CONTRIBUTING.md)** for the development setup (including a sandbox web app with made-up data,
 no LinkedIn or API key needed), the checks to run, and the project's rules. Everyone taking part follows the
-[Code of Conduct](CODE_OF_CONDUCT.md). Questions go to Discussions; see [SUPPORT.md](SUPPORT.md). Changes are
-listed in [CHANGELOG.md](CHANGELOG.md).
+[Code of Conduct](CODE_OF_CONDUCT.md). Questions go to [Discord](https://discord.gg/qUwmQeCcZ) or Discussions;
+see [SUPPORT.md](SUPPORT.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Security
 

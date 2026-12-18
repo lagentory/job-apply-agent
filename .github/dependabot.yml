@@ -28,3 +28,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # Base images move to a new Python or Node version only on purpose: Python must match requires-python in
+      # pyproject.toml, and Node stays on an LTS release.
+      - dependency-name: python
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: node
+        update-types: [version-update:semver-major]

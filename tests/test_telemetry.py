@@ -3,15 +3,18 @@
 from __future__ import annotations
 
 import pytest
-from langgraph.errors import GraphInterrupt
-from opentelemetry.sdk.logs.export import InMemoryLogRecordExporter
-from opentelemetry.sdk.metrics.export import InMemoryMetricReader
-from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
-from jobagent.llm.usage import CallLog, MeteredLM, call_tags
-from jobagent.memory.repos import RunsRepo
-from jobagent.observability import telemetry
-from tests.test_observability import _entry
+pytest.importorskip("opentelemetry.sdk", reason="needs the otel extra: uv sync --extra otel")
+
+from langgraph.errors import GraphInterrupt  # noqa: E402
+from opentelemetry.sdk.logs.export import InMemoryLogRecordExporter  # noqa: E402
+from opentelemetry.sdk.metrics.export import InMemoryMetricReader  # noqa: E402
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter  # noqa: E402
+
+from jobagent.llm.usage import CallLog, MeteredLM, call_tags  # noqa: E402
+from jobagent.memory.repos import RunsRepo  # noqa: E402
+from jobagent.observability import telemetry  # noqa: E402
+from tests.test_observability import _entry  # noqa: E402
 
 
 @pytest.fixture

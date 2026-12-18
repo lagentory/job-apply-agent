@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Chat on Discord
+    url: https://discord.gg/qUwmQeCcZ
+    about: Ask questions and talk with other users.
   - name: Questions and help
     url: https://github.com/lagentory/job-apply-agent/discussions
     about: Ask how to set up or use the agent.
