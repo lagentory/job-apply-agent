@@ -198,21 +198,54 @@ def to_docx(blocks: list[Block], path: Path, settings: ResumeSettings) -> Path:
 
 # ------------------------------------------------------------------ PDF
 
-_FONT_DIRS = (Path("C:/Windows/Fonts"), Path("/usr/share/fonts/truetype"), Path("/Library/Fonts"))
+_FONT_DIRS = (
+    Path("C:/Windows/Fonts"),
+    Path("/Library/Fonts"),
+    Path("/usr/share/fonts/truetype"),  # Linux keeps each family in a subfolder (searched below)
+    Path("/usr/share/fonts"),
+)
 _FONT_FILES = {
     "calibri": ("calibri.ttf", "calibrib.ttf", "calibrii.ttf"),
     "arial": ("arial.ttf", "arialbd.ttf", "ariali.ttf"),
+    # Linux stand-ins: Liberation Sans has Arial's measurements (Debian/Ubuntu fonts-liberation, in the Docker image).
+    "liberation sans": ("LiberationSans-Regular.ttf", "LiberationSans-Bold.ttf", "LiberationSans-Italic.ttf"),
+    "dejavu sans": ("DejaVuSans.ttf", "DejaVuSans-Bold.ttf", "DejaVuSans-Oblique.ttf"),
 }
+# Without any of those fonts the PDF uses the core Helvetica font, which has Latin-1 only; these keep the text
+# readable instead of turning into "?".
+_LATIN1 = str.maketrans(
+    {
+        "\u2018": "'",
+        "\u2019": "'",
+        "\u201c": '"',
+        "\u201d": '"',
+        "\u2013": "-",
+        "\u2014": "-",
+        "\u2022": "\u00b7",
+        "\u2026": "...",
+        "\u00a0": " ",
+        "\u2212": "-",
+    }
+)
+
+
+def _font_file(folder: Path, name: str) -> Path | None:
+    direct = folder / name
+    if direct.is_file():
+        return direct
+    if folder.as_posix().startswith("/usr/share/fonts") and folder.is_dir():
+        return next(folder.rglob(name), None)
+    return None
 
 
 def _find_font(name: str) -> tuple[Path, Path, Path] | None:
-    for family in (name.lower(), "arial"):
+    for family in dict.fromkeys((name.lower(), "arial", "liberation sans", "dejavu sans")):
         files = _FONT_FILES.get(family)
         if not files:
             continue
         for d in _FONT_DIRS:
-            paths = tuple(d / f for f in files)
-            if all(p.is_file() for p in paths):
+            paths = tuple(_font_file(d, f) for f in files)
+            if all(paths):
                 return paths  # type: ignore[return-value]
     return None
 
@@ -244,7 +277,7 @@ def to_pdf(blocks: list[Block], path: Path, settings: ResumeSettings) -> Path:
     nl = {"new_x": XPos.LMARGIN, "new_y": YPos.NEXT, "align": "L"}
 
     def text(s: str) -> str:
-        return s if found else s.encode("latin-1", "replace").decode("latin-1")
+        return s if found else s.translate(_LATIN1).encode("latin-1", "replace").decode("latin-1")
 
     def keep(lines: float) -> None:
         """Start a new page rather than leave a heading or role title alone at the bottom."""

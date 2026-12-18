@@ -12,7 +12,24 @@ from dataclasses import dataclass, field
 
 from jobagent.profile.schema import ParsedResume
 
-_TRANSLATE = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"', "–": "-", "—": "-", "•": " ", "\t": " "})
+# Typographic characters count as their plain forms; the resume PDF writes the plain ones when no Unicode font is
+# found (the core font has Latin-1 only), so both sides must agree.
+_TRANSLATE = str.maketrans(
+    {
+        "‘": "'",
+        "’": "'",
+        "“": '"',
+        "”": '"',
+        "–": "-",
+        "—": "-",
+        "−": "-",
+        "•": " ",
+        "·": " ",
+        "…": "...",
+        "\u00a0": " ",
+        "\t": " ",
+    }
+)
 
 
 def norm(text: str) -> str:

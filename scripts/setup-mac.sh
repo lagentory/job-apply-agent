@@ -43,6 +43,13 @@ if [ "$SKIP_CHROME" = 0 ]; then
   bash scripts/install-chrome-launcher.sh --launch
 fi
 
+step "Your data folder"
+# Create data/ here before Docker starts: a folder Docker creates for the mount belongs to root inside the container,
+# and the app (which runs as its own user) can't write to it. An empty one Docker already made is replaced.
+if [ -d data ] && [ -z "$(ls -A data)" ]; then rmdir data; fi
+mkdir -p data
+echo "Data is kept in $(pwd)/data"
+
 step "Building the image (the first build downloads about 1 GB and takes a few minutes)"
 docker compose build
 

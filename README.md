@@ -152,7 +152,9 @@ The agent then starts by itself.
 ```powershell
 # 1. Job Agent Chrome (Windows; on a Mac: bash scripts/install-chrome-launcher.sh --launch)
 powershell -ExecutionPolicy Bypass -File scripts\install-chrome-launcher.ps1 -Launch
-# 2. Build, create your user, start, check Chrome
+# 2. Create the data folder first (if Docker creates it, the app can't write to it), then build, create your
+#    user, start, check Chrome
+mkdir data
 docker compose build
 docker compose run --rm agent jobagent init
 docker compose up -d

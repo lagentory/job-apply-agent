@@ -251,7 +251,20 @@ USER_TABLES = (
 
 
 def connect(path: Path) -> sqlite3.Connection:
-    path.parent.mkdir(parents=True, exist_ok=True)
+    import contextlib
+    import os
+
+    from jobagent.config import ConfigError
+
+    with contextlib.suppress(PermissionError):  # reported below, with the fix
+        path.parent.mkdir(parents=True, exist_ok=True)
+    if not os.access(path.parent, os.W_OK) or (path.exists() and not os.access(path, os.W_OK)):
+        raise ConfigError(
+            f"Can't write to the data folder ({path.parent}). In Docker this happens when Docker created the data "
+            "folder itself: it then belongs to root and the app's user can't write to it. Stop the container, delete "
+            "the empty data folder next to docker-compose.yml, create it again yourself (mkdir data), and run the "
+            "command again. The setup scripts in scripts/ do this for you."
+        )
     conn = sqlite3.connect(path)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")

@@ -154,3 +154,26 @@ def test_pdf_has_no_blank_or_near_empty_pages(tmp_path):
         pages = [pg.extract_text().strip() for pg in PdfReader(str(res.pdf)).pages]
         assert len(pages) >= 3
         assert all(len(text) > 40 for text in pages), [len(text) for text in pages]
+
+
+def test_pdf_without_a_unicode_font_keeps_quotes_and_dashes_readable(tmp_path, monkeypatch):
+    """No Arial/Liberation/DejaVu found: the core font has Latin-1 only, so ’ – • become ' - · rather than '?'."""
+    from jobagent.profile.extract import extract_text
+
+    monkeypatch.setattr(render, "_find_font", lambda name: None)
+    blocks = [render.Block("name", "Jane Doe"), render.Block("body", "Bachelor’s degree – “data” work • done…")]
+    pdf = render.to_pdf(blocks, tmp_path / "r.pdf", ResumeSettings())
+    text = extract_text(pdf)
+    assert "?" not in text and 'Bachelor\'s degree - "data" work' in text
+
+
+def test_linux_font_folders_are_searched(tmp_path, monkeypatch):
+    """Linux keeps each font family in a subfolder of /usr/share/fonts; Liberation Sans stands in for Arial."""
+    sub = tmp_path / "truetype" / "liberation"
+    sub.mkdir(parents=True)
+    for f in render._FONT_FILES["liberation sans"]:
+        (sub / f).write_bytes(b"")
+    monkeypatch.setattr(render, "_FONT_DIRS", (tmp_path / "truetype",))
+    monkeypatch.setattr(render, "_font_file", lambda d, n: next(d.rglob(n), None))
+    found = render._find_font("Calibri")
+    assert found is not None and found[0].name == "LiberationSans-Regular.ttf"

@@ -44,6 +44,14 @@ if (-not $SkipChrome) {
     if ($LASTEXITCODE -ne 0) { Stop-Setup 'Could not set up Job Agent Chrome (see above).' }
 }
 
+Write-Step 'Your data folder'
+# Create data\ here before Docker starts: a folder Docker creates for the mount belongs to root inside the
+# container, and the app (which runs as its own user) can't write to it. An empty one Docker already made is
+# replaced; a folder with anything in it is never touched.
+if ((Test-Path 'data') -and -not (Get-ChildItem -Force 'data' | Select-Object -First 1)) { Remove-Item 'data' }
+New-Item -ItemType Directory -Force 'data' | Out-Null
+Write-Host "Data is kept in $(Join-Path (Get-Location) 'data')"
+
 Write-Step 'Building the image (the first build downloads about 1 GB and takes a few minutes)'
 docker compose build
 if ($LASTEXITCODE -ne 0) { Stop-Setup 'The build failed (see above).' }
