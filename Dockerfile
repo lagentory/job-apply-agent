@@ -9,7 +9,7 @@ RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 COPY web-ui/ ./
 RUN npm run build -- --outDir /spa
 
-FROM python:3.14-slim
+FROM python:3.15-slim
 
 # libatomic1: Playwright's Node driver needs it. tzdata: the daily run time follows TZ.
 RUN apt-get update \
