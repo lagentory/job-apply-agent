@@ -15,7 +15,12 @@ name: lagentory
 
 services:
   agent:
-    build: .
+    build:
+      context: .
+      args:
+        # Optional parts in the image. Add --extra mlflow for the MLflow viewer (docs/user-manual.md), e.g. in .env:
+        # JOBAGENT_EXTRAS=--extra ui --extra otel --extra embeddings --extra mlflow
+        EXTRAS: ${JOBAGENT_EXTRAS:---extra ui --extra otel --extra embeddings}
     image: jobagent:local
     container_name: job-apply-agent
     command: ["jobagent", "ui", "--host", "0.0.0.0", "--port", "8765"]
@@ -33,6 +38,7 @@ services:
       - ./data:/app/data
     ports:
       - "127.0.0.1:8765:8765"   # this PC only
+      - "127.0.0.1:5000:5000"   # MLflow viewer (jobagent mlflow ui); this PC only, it has no login
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/api/session', timeout=5)"]

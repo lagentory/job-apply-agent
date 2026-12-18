@@ -48,5 +48,5 @@ RUN useradd --create-home --uid 10001 jobagent \
  && chown -R jobagent:jobagent /app/data
 USER jobagent
 
-EXPOSE 8765
+EXPOSE 8765 5000
 CMD ["jobagent", "ui", "--host", "0.0.0.0", "--port", "8765"]

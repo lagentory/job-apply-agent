@@ -291,6 +291,7 @@ export interface Run {
 }
 
 export interface Reports {
+  mlflow: { enabled: boolean; installed: boolean; running: boolean; url: string };
   days: string[];
   day: string;
   body: string | null;

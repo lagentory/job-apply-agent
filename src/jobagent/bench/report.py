@@ -284,6 +284,9 @@ def write_report(ctx: UserContext, r: BenchResult) -> Path:
     (folder / f"{stem}.json").write_text(json.dumps(r.as_dict(), ensure_ascii=False, indent=1), encoding="utf-8")
     path = folder / f"{stem}.md"
     path.write_text(render_markdown(r), encoding="utf-8")
+    from jobagent.observability import mlflow_log
+
+    mlflow_log.log_bench(ctx, r, path)  # no-op unless [mlflow] is on
     return path
 
 

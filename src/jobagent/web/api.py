@@ -552,8 +552,32 @@ def build_api(
                 "totals": totals(stats),
                 "span": span,
                 "targets": targets,
+                "mlflow": _mlflow_state(),
             }
         )
+
+    def _mlflow_state() -> dict[str, Any]:
+        from jobagent.observability import mlflow_log as ml
+
+        on = bool(ctx.app.mlflow.enabled)
+        return {
+            "enabled": on,
+            "installed": on and ml.installed(),
+            "running": on and ml.ui_running(ctx),
+            "url": ml.ui_url(ctx),
+        }
+
+    @api.post("/mlflow/start", **post)
+    def mlflow_start() -> dict[str, Any]:
+        from jobagent.observability import mlflow_log as ml
+
+        if not ctx.app.mlflow.enabled:
+            return done("MLflow is off. Turn it on in Settings first.", "warn")
+        if not ml.installed():
+            return done("MLflow isn't in this build. See the user manual: build with the mlflow extra.", "bad")
+        if not ml.start_ui(ctx):
+            return done(f"The viewer didn't start; see {ml.store_dir(ctx) / 'ui.log'}.", "bad")
+        return done(f"MLflow viewer is running at {ml.ui_url(ctx)}.")
 
     # ------------------------------------------------------------------ Profile
 

@@ -46,7 +46,9 @@ def test_compose_keeps_the_ui_local_and_the_image_free_of_secrets_and_data():
     compose = yaml.safe_load((PROJECT_ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
     assert compose["name"] == "lagentory" and list(compose["services"]) == ["agent"]  # one container
     svc = compose["services"]["agent"]
-    assert svc["container_name"] == "job-apply-agent" and svc["ports"] == ["127.0.0.1:8765:8765"]
+    assert svc["container_name"] == "job-apply-agent"
+    assert svc["ports"] == ["127.0.0.1:8765:8765", "127.0.0.1:5000:5000"]  # the UI and the MLflow viewer, PC only
+    assert "--extra mlflow" not in svc["build"]["args"]["EXTRAS"]  # MLflow is opt-in (JOBAGENT_EXTRAS)
     assert svc["env_file"] == [{"path": ".env", "required": False}]  # optional: Settings page instead
     assert svc["volumes"] == ["./data:/app/data"]  # everything kept is in ./data
     assert svc["environment"]["HF_HOME"] == "/app/data/cache/huggingface" and "volumes" not in compose

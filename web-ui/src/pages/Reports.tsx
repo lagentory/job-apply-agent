@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { Area, AreaChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Card, Empty, PageHeader, Pill, Section, Segmented, Select, SkeletonRows, Table } from "@/components/ui";
+import { Button, Card, Empty, PageHeader, Pill, Section, Segmented, Select, SkeletonRows, Table } from "@/components/ui";
 import { get, qs } from "@/lib/api";
+import { useAction } from "@/lib/hooks";
 import { useMotionLevel } from "@/lib/motion";
 import type { Reports } from "@/lib/types";
 import { cn, money } from "@/lib/utils";
@@ -178,7 +179,43 @@ export function ReportsPage() {
         ) : (
           <Empty>No bench runs yet. jobagent bench run scores the models, the safety checks and retrieval.</Empty>
         )}
+        <MlflowCard m={d.mlflow} />
       </Section>
     </>
+  );
+}
+
+/** Where the optimizer and bench history lives in MLflow (docs/workflow/18-mlflow-plan.md). Hidden while it's off. */
+function MlflowCard({ m }: { m: Reports["mlflow"] }) {
+  const start = useAction(() => "/mlflow/start", { refresh: [["reports"]] });
+  if (!m?.enabled) return null;
+  return (
+    <Card className="mt-3 flex flex-wrap items-center gap-3 text-[13.5px]">
+      <div className="min-w-0 flex-1">
+        <b className="font-medium">MLflow</b>{" "}
+        {!m.installed ? (
+          <Pill tone="bad">not in this build</Pill>
+        ) : m.running ? (
+          <Pill tone="good">viewer running</Pill>
+        ) : (
+          <Pill>viewer stopped</Pill>
+        )}
+        <div className="mt-1 text-[13px] text-muted">
+          {m.installed
+            ? "Every optimizer and bench run, with scores over time. In the viewer, pick Model training at the top left."
+            : "Logging is on, but MLflow isn't installed. Rebuild with the mlflow extra (see the user manual)."}
+        </div>
+      </div>
+      {m.installed &&
+        (m.running ? (
+          <a className="shrink-0" href={m.url} target="_blank" rel="noreferrer">
+            Open MLflow ↗
+          </a>
+        ) : (
+          <Button size="sm" busy={start.isPending} onClick={() => start.mutate()}>
+            Start viewer
+          </Button>
+        ))}
+    </Card>
   );
 }

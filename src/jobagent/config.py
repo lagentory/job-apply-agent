@@ -291,6 +291,14 @@ class NotifySettings(BaseModel):
     ui_url: str = "http://localhost:8765"  # the web UI, linked from notifications (stays on your machine)
 
 
+class MlflowSettings(BaseModel):
+    """MLflow experiment tracking (docs/workflow/18-mlflow-plan.md): optimizer and bench runs, viewed locally."""
+
+    enabled: bool = False  # needs the `mlflow` extra; off = nothing is logged
+    tracking_uri: str = ""  # empty = the local store in data/mlflow/ (SQLite + artifacts)
+    ui_port: int = Field(default=5000, ge=1, le=65535)  # jobagent mlflow ui; Docker maps 127.0.0.1:5000
+
+
 class AppSettings(BaseModel):
     run: RunSettings = RunSettings()
     optimizer: OptimizerSettings = OptimizerSettings()
@@ -303,6 +311,7 @@ class AppSettings(BaseModel):
     daily: DailySettings = DailySettings()
     agent: AgentSettings = AgentSettings()
     notify: NotifySettings = NotifySettings()
+    mlflow: MlflowSettings = MlflowSettings()
     pricing: dict[str, Price] = {}
 
 

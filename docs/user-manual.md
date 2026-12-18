@@ -10,8 +10,9 @@ otherwise.
 2. [Daily use](#daily-use-web-ui): the tabs of the web app
 3. [Settings reference](#key-settings-dataconfigsettingstoml)
 4. [Commands](#commands): the command line inside the container
-5. [When something needs you](#when-something-needs-you)
-6. [Uninstall](#uninstall)
+5. [Comparing runs with MLflow](#comparing-runs-with-mlflow-optional) (optional)
+6. [When something needs you](#when-something-needs-you)
+7. [Uninstall](#uninstall)
 
 ## First-time setup
 
@@ -112,6 +113,7 @@ jobs, `A` applies, `S` skips and `U` undoes.
 | `[agent] budget_reserve_usd`, `retry_failed` | Budget kept for sending ($0.20); one retry for failed forms |
 | `[daily] bench_weekday` | Weekly eval bench run (off by default) |
 | `[apply] step_log_days` | How long per-step logs are kept (180 days) |
+| `[mlflow] enabled` | Log every optimizer and bench run to MLflow (off; needs the mlflow build) |
 
 Models, provider and API keys are set on **Settings → Models and keys** (or in `.env`). Your own LinkedIn and
 resume profile stays in `data/users/<id>/`, which is never committed.
@@ -132,11 +134,35 @@ Run inside the container as `docker compose exec -T agent jobagent ...`. `--user
 | Daily run | `daily`, `worker`, `schedule status`, `report [--date D]`, `notify test`, `ui` |
 | Models and learning | `modules`, `run MODULE -i key=value`, `examples import\|list\|seed`, `optimize MODULE`, `eval MODULE [--model ...]`, `learn`, `programs list` / `activate ID`, `prompts show MODULE` |
 | Eval bench | `bench export`, `bench run [--suite all\|modules\|safety\|retrieval\|trajectory]`, `bench gate [--force]` |
+| MLflow (optional) | `mlflow ui` (start the viewer), `mlflow ui --stop`, `mlflow ui --foreground` |
 | Cost | `usage [--by module\|command\|run_id\|phase\|model\|day] [--since 7d] [--runs]` |
 
 Every model call is logged with tokens and cost, never prompt text. Optional Grafana Cloud export: install the
 `otel` extra, set `JOBAGENT_OTEL=on` and `OTEL_*` in `.env`, and import
 `observability/grafana/jobagent-cost-tokens.json`.
+
+## Comparing runs with MLflow (optional)
+
+MLflow keeps a history of every prompt optimization and every eval bench run: the settings used, the scores,
+the cost, whether the new version was kept, and the saved program or report. Its viewer charts the scores
+over time, so you can see whether a model change or a new optimizer made a module better or worse. It is off
+by default and makes the image larger, so it needs its own build:
+
+1. In `.env`, add the `mlflow` extra to the parts built into the image:
+
+   ```text
+   JOBAGENT_EXTRAS=--extra ui --extra otel --extra embeddings --extra mlflow
+   ```
+
+2. Rebuild and restart: `docker compose build`, then `docker compose up -d`.
+3. On **Settings → Experiment tracking**, turn on **Log runs to MLflow**.
+4. On **Reports**, under Eval bench, click **Start viewer**, then **Open MLflow**
+   (or run `docker compose exec -T agent jobagent mlflow ui`). It opens on http://localhost:5000.
+   In the viewer, pick **Model training** at the top left to see the runs and their charts.
+
+Everything stays on this PC in `data/mlflow/` (a SQLite database and the saved files). The viewer has no
+login, so its port is published to this PC only. Nothing the agent decides depends on MLflow: turning it off,
+or deleting `data/mlflow/`, loses only that history. Runs from before you turned it on aren't in it.
 
 ## When something needs you
 

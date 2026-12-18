@@ -389,6 +389,19 @@ SECTIONS: list[dict[str, Any]] = [
         ],
     },
     {
+        "id": "mlflow",
+        "title": "Experiment tracking",
+        "about": "Keep every optimizer and bench run in MLflow to compare them over time. Needs the mlflow build.",
+        "fields": [
+            {
+                "key": "mlflow.enabled",
+                "label": "Log runs to MLflow",
+                "kind": "bool",
+                "help": "Stored in data/mlflow on this PC. Open the viewer from Reports.",
+            },
+        ],
+    },
+    {
         "id": "notify",
         "title": "Notifications",
         "about": "When a daily run ends or LinkedIn needs you.",

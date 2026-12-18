@@ -143,3 +143,15 @@ def test_answers_list_edit_and_delete(api):
     assert client.post(f"/api/answers/{ref}/delete", headers=h).json()["ok"]
     assert repo.get(ref) is None
     assert client.post(f"/api/answers/{ref}/delete", headers=h).json()["kind"] == "bad"
+
+
+def test_mlflow_viewer_is_hidden_while_off_and_start_says_why(api):
+    client, h, *_ = api
+    assert client.get("/api/reports").json()["mlflow"] == {
+        "enabled": False,
+        "installed": False,
+        "running": False,
+        "url": "http://localhost:5000",
+    }
+    r = client.post("/api/mlflow/start", headers=h).json()
+    assert r["kind"] == "warn" and "Settings" in r["message"]

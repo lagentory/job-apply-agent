@@ -270,6 +270,9 @@ def optimize(
                 "usage": task_lm.usage.as_dict(),
             },
         )
+        from jobagent.observability import mlflow_log
+
+        mlflow_log.log_optimize(ctx, report, status)  # no-op unless [mlflow] is on
 
 
 def eval_active(

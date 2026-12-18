@@ -46,6 +46,7 @@ schedule_app = typer.Typer(help="The daily run's schedule (run by `jobagent work
 tailored_app = typer.Typer(help="Tailored resumes: show the changes, rate them.", no_args_is_help=True)
 browser_app = typer.Typer(help="Your LinkedIn browser session: sign in once, check it.", no_args_is_help=True)
 bench_app = typer.Typer(help="Eval bench: frozen test sets, module scores, safety, retrieval.", no_args_is_help=True)
+mlflow_app = typer.Typer(help="MLflow: compare optimizer and bench runs in a local viewer.", no_args_is_help=True)
 for sub, name in (
     (browser_app, "browser"),
     (jobs_app, "jobs"),
@@ -64,6 +65,7 @@ for sub, name in (
     (prompts_app, "prompts"),
     (config_app, "config"),
     (bench_app, "bench"),
+    (mlflow_app, "mlflow"),
 ):
     app.add_typer(sub, name=name)
 
@@ -2434,6 +2436,47 @@ def examples_seed(module: str) -> None:
         qa = build_qa(s, embeddings=False)
         n = seed_classifier_examples(s.ctx, s.conn, _known_keys(qa))
         console.print(f"Added {n} examples; {ExamplesRepo(s.ctx, s.conn).count(module)} in total for {module}.")
+
+
+@mlflow_app.command("ui")
+def mlflow_ui(
+    stop: Annotated[bool, typer.Option("--stop", help="Stop the viewer started earlier.")] = False,
+    foreground: Annotated[bool, typer.Option("--foreground", help="Run in this terminal until Ctrl+C.")] = False,
+) -> None:
+    """Open the MLflow viewer on the local store (optimizer and bench runs). It runs in the background."""
+    import subprocess
+
+    from jobagent.core.user_context import load_user_context
+    from jobagent.observability import mlflow_log
+
+    try:
+        ctx = load_user_context(_uid())
+    except ConfigError as exc:
+        _fail(exc)
+    if stop:
+        console.print("Viewer stopped." if mlflow_log.stop_ui(ctx) else "No viewer was started with this command.")
+        return
+    if not mlflow_log.installed():
+        _fail(
+            ConfigError(
+                "MLflow isn't installed. Build with it: set JOBAGENT_EXTRAS in .env (see the user manual), then "
+                "docker compose build and docker compose up -d. Without Docker: uv sync --extra mlflow."
+            )
+        )
+    if not ctx.app.mlflow.enabled:
+        console.print("[yellow]Note:[/yellow] logging is off, so new runs aren't recorded. Turn on MLflow on Settings.")
+    url = mlflow_log.ui_url(ctx)
+    if foreground:
+        console.print(f"MLflow viewer: {url}  (Ctrl+C to stop)")
+        subprocess.run(mlflow_log.ui_command(ctx), check=False)  # noqa: S603 - our own fixed command
+        return
+    if mlflow_log.ui_running(ctx):
+        console.print(f"MLflow viewer is already running: {url}")
+        return
+    console.print("Starting the MLflow viewer (the first start sets up its database and can take a minute)...")
+    if not mlflow_log.start_ui(ctx):
+        _fail(RuntimeError(f"The viewer didn't start; see {mlflow_log.store_dir(ctx) / 'ui.log'}."))
+    console.print(f"MLflow viewer: {url}  (stop it with: jobagent mlflow ui --stop)")
 
 
 if __name__ == "__main__":
