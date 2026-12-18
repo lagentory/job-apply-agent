@@ -1,0 +1,29 @@
+name: Feature request
+description: An idea that would make job hunting with the agent better.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What is hard or slow today? Describe it from your side as a job seeker.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you'd like
+      description: How it could work, in the web app or the agent's behaviour.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Fits the project's rules
+      options:
+        - label: It keeps the human in the loop (no sending, passwords, CAPTCHAs or sensitive answers without the user).
+          required: true

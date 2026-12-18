@@ -1,0 +1,216 @@
+# Shared question catalog (design §5): canonical keys, categories and example phrasings.
+# Questions only, never answers. Loaded into the `question_catalog` table on first use.
+# Key form: root or root:qualifier (country = ISO-2 lowercase, skill = slug such as python, csharp, dotnet).
+# Each phrasing also seeds a labeled example for the QuestionClassifier.
+- key: work_authorization
+  category: sensitive
+  phrasings:
+    - Are you legally authorized to work in this country?
+    - Do you have the right to work in the country where this job is located?
+- key: work_authorization:us
+  category: sensitive
+  phrasings:
+    - Are you legally authorized to work in the United States?
+    - Are you authorized to work in the US for any employer?
+- key: work_authorization:ca
+  category: sensitive
+  phrasings:
+    - Are you legally eligible to work in Canada?
+    - Are you a Canadian citizen or permanent resident?
+- key: requires_sponsorship
+  category: sensitive
+  phrasings:
+    - Will you now or in the future require sponsorship for employment visa status?
+- key: requires_sponsorship:us
+  category: sensitive
+  phrasings:
+    - Will you now or in the future require sponsorship to work in the United States (e.g. H-1B)?
+- key: requires_sponsorship:ca
+  category: sensitive
+  phrasings:
+    - Will you require a work permit or visa sponsorship to work in Canada?
+- key: willing_to_relocate
+  category: sensitive
+  phrasings:
+    - Are you willing to relocate?
+    - Would you be open to relocating for this role?
+- key: notice_period
+  category: sensitive
+  phrasings:
+    - What is your notice period?
+    - How soon could you start if offered the position?
+- key: salary_expectation
+  category: sensitive
+  phrasings:
+    - What are your salary expectations?
+    - What is your desired annual base salary?
+- key: current_salary
+  category: sensitive
+  phrasings:
+    - What is your current salary?
+- key: gender
+  category: sensitive
+  phrasings:
+    - What is your gender?
+- key: race_ethnicity
+  category: sensitive
+  phrasings:
+    - What is your race/ethnicity?
+- key: veteran_status
+  category: sensitive
+  phrasings:
+    - What is your veteran status?
+- key: disability_status
+  category: sensitive
+  phrasings:
+    - Do you have a disability?
+- key: age_18_or_older
+  category: sensitive
+  phrasings:
+    - Are you at least 18 years of age?
+- key: criminal_record
+  category: sensitive
+  phrasings:
+    - Have you ever been convicted of a criminal offence?
+- key: security_clearance
+  category: sensitive
+  phrasings:
+    - Do you hold an active security clearance?
+- key: years_experience:total
+  category: factual_profile
+  phrasings:
+    - How many years of work experience do you have?
+    - How many years of professional software development experience do you have?
+- key: years_experience:python
+  category: factual_profile
+  phrasings:
+    - How many years of work experience do you have with Python?
+- key: years_experience:java
+  category: factual_profile
+  phrasings:
+    - How many years of Java experience do you have?
+- key: years_experience:aws
+  category: factual_profile
+  phrasings:
+    - How many years of work experience do you have with Amazon Web Services (AWS)?
+- key: years_experience:kubernetes
+  category: factual_profile
+  phrasings:
+    - How many years of experience do you have with Kubernetes?
+- key: years_experience:react
+  category: factual_profile
+  phrasings:
+    - How many years of work experience do you have with React.js?
+- key: years_experience:csharp
+  category: factual_profile
+  phrasings:
+    - How many years of C# experience do you have?
+- key: years_experience:software_architecture
+  category: factual_profile
+  phrasings:
+    - How many years of experience do you have as a software architect?
+- key: years_experience:people_management
+  category: factual_profile
+  phrasings:
+    - How many years of experience do you have managing engineering teams?
+- key: has_skill:kafka
+  category: factual_profile
+  phrasings:
+    - Do you have hands-on experience with Apache Kafka?
+- key: has_skill:llm
+  category: factual_profile
+  phrasings:
+    - Do you have experience building applications with large language models (LLMs)?
+- key: education_level:bachelors
+  category: factual_profile
+  phrasings:
+    - "Have you completed the following level of education: Bachelor's Degree?"
+- key: education_level:masters
+  category: factual_profile
+  phrasings:
+    - "Have you completed the following level of education: Master's Degree?"
+- key: highest_degree
+  category: factual_profile
+  phrasings:
+    - What is your highest level of education?
+- key: current_title
+  category: factual_profile
+  phrasings:
+    - What is your current job title?
+- key: current_employer
+  category: factual_profile
+  phrasings:
+    - Who is your current employer?
+- key: location_city
+  category: factual_profile
+  phrasings:
+    - What city do you currently live in?
+- key: linkedin_url
+  category: factual_profile
+  phrasings:
+    - LinkedIn Profile URL
+- key: language_proficiency:en
+  category: factual_profile
+  phrasings:
+    - What is your level of proficiency in English?
+- key: language_proficiency:zh
+  category: factual_profile
+  phrasings:
+    - What is your level of proficiency in Mandarin Chinese?
+- key: certification:aws
+  category: factual_profile
+  phrasings:
+    - Do you hold an AWS certification?
+- key: previously_employed_here
+  category: factual_profile
+  phrasings:
+    - Have you previously worked for this company?
+- key: workplace_ok:onsite
+  category: preference
+  phrasings:
+    - Are you comfortable working onsite five days a week?
+- key: workplace_ok:hybrid
+  category: preference
+  phrasings:
+    - Are you comfortable working in a hybrid setting?
+- key: commute_ok
+  category: preference
+  phrasings:
+    - Are you comfortable commuting to this job's location?
+- key: travel_ok
+  category: preference
+  phrasings:
+    - Are you willing to travel up to 25% of the time?
+- key: employment_type_ok:contract
+  category: preference
+  phrasings:
+    - Are you open to a contract position?
+- key: on_call_ok
+  category: preference
+  phrasings:
+    - Are you willing to participate in an on-call rotation?
+- key: background_check_consent
+  category: preference
+  phrasings:
+    - Are you willing to undergo a background check, in accordance with local law/regulations?
+- key: heard_about_us
+  category: preference
+  phrasings:
+    - How did you hear about this position?
+- key: why_interested
+  category: open_ended
+  phrasings:
+    - Why do you want to work at our company?
+    - What interests you about this role?
+- key: cover_letter
+  category: open_ended
+  phrasings:
+    - Cover letter
+- key: additional_info
+  category: open_ended
+  phrasings:
+    - Is there anything else you would like us to know?
+- key: proudest_project
+  category: open_ended
+  phrasings:
+    - Describe a technical project you are most proud of.

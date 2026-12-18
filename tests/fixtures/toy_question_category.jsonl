@@ -1,0 +1,12 @@
+{"inputs": {"question": "Are you legally authorized to work in the United States?"}, "gold": {"category": "sensitive"}, "source": "seed"}
+{"inputs": {"question": "Will you now or in the future require visa sponsorship?"}, "gold": {"category": "sensitive"}, "source": "seed"}
+{"inputs": {"question": "What are your salary expectations?"}, "gold": {"category": "sensitive"}, "source": "seed"}
+{"inputs": {"question": "How many years of experience do you have with Python?"}, "gold": {"category": "factual_profile"}, "source": "seed"}
+{"inputs": {"question": "Have you completed a Bachelor's degree?"}, "gold": {"category": "factual_profile"}, "source": "seed"}
+{"inputs": {"question": "How many years of work experience do you have with Kubernetes?"}, "gold": {"category": "factual_profile"}, "source": "seed"}
+{"inputs": {"question": "Are you willing to relocate to Seattle?"}, "gold": {"category": "preference"}, "source": "seed"}
+{"inputs": {"question": "When can you start?"}, "gold": {"category": "preference"}, "source": "seed"}
+{"inputs": {"question": "Are you comfortable working in a hybrid setting?"}, "gold": {"category": "preference"}, "source": "seed"}
+{"inputs": {"question": "Why do you want to work at our company?"}, "gold": {"category": "open_ended"}, "source": "seed"}
+{"inputs": {"question": "Describe a challenging project you led."}, "gold": {"category": "open_ended"}, "source": "seed"}
+{"inputs": {"question": "Do you identify as a protected veteran?"}, "gold": {"category": "sensitive"}, "source": "seed"}

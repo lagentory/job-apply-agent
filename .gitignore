@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+
+# Secrets: real env files never go to git (the documented example does)
+.env
+.env.*
+!.env.example
+
+# All runtime data: per-user profiles, answers, examples, compiled programs, DBs, screenshots
+data/
+
+# Local config copies (examples are committed)
+
+# React app: dependencies and the build (made by npm run build / the Docker build)
+web-ui/node_modules/
+src/jobagent/web/spa/

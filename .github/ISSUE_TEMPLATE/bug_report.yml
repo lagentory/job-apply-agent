@@ -1,0 +1,66 @@
+name: Bug report
+description: Something doesn't work as described in the README or the user manual.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Remove personal details** (names, emails, phone numbers, resume text, company
+        names from your applications, API keys) from everything you paste here. Security problems: please use
+        the private "Report a vulnerability" form instead (see SECURITY.md).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Review
+        2. Click Approve on a prepared application
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log lines
+      description: From `docker compose logs agent` (personal details removed). Shown as code.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The release or commit (`git rev-parse --short HEAD`).
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Windows, macOS, Linux, Other]
+    validations:
+      required: true
+  - type: input
+    id: docker
+    attributes:
+      label: Docker
+      placeholder: e.g. Rancher Desktop 1.19, Docker Desktop 4.40
+  - type: input
+    id: model
+    attributes:
+      label: AI provider and models
+      placeholder: e.g. anthropic/claude-opus-5-5 and anthropic/claude-haiku-5-5
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I removed personal details and API keys from this report.
+          required: true
+        - label: I searched existing issues for this problem.
+          required: true

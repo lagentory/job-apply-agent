@@ -1,0 +1,158 @@
+# App settings (no secrets, no LLM provider choice: those are set on Settings -> Models and keys, or in .env).
+# New installs start from this file. Change values on the Settings page, or copy it to data/config/settings.toml.
+# The defaults are deliberately careful: a few applications a day, and you approve every one. Raise them once
+# you trust what the agent prepares.
+
+[run]
+# dry_run: fill forms, never submit | review: you approve each submission | auto: submit confident applications
+mode = "dry_run"
+daily_application_cap = 5   # applications sent per day; raise it once you trust the results
+min_action_delay_s = 2.0
+max_action_delay_s = 6.0
+
+[optimizer]
+# re-optimize a module after this many new labeled examples
+reoptimize_every = 25
+# share of examples held out for the dev-set gate
+dev_fraction = 0.3
+
+[qa]
+# answers below this confidence go to you instead of being filled
+auto_confidence = 0.8
+# a past answer must be at least this similar to be offered as a match
+memory_similarity = 0.75
+memory_top_k = 5
+
+[matching]
+# minimum matcher score for an "apply" decision; lower scores or a must-have gap go to review
+apply_threshold = 70
+# a "skip" scored inside this band goes to review instead
+review_band = [50, 69]
+
+[tailoring]
+# apply uploads the tailored resume of a job when `jobagent tailor JOB_ID` made one
+enabled = true
+max_bullets_per_role = 5
+# a rewritten bullet may be at most this much longer than its source bullets
+length_factor = 1.3
+cover_letter = "when_asked"   # when_asked | never
+file_suffix = "company"       # company: <Name>-Resume-<Company>.pdf | none: same name as the base resume
+
+[apply]
+# re-answer the fields LinkedIn rejects at most this many times per page, then the job is FAILED
+max_error_rounds = 2
+allow_generated_text_auto = false  # auto mode may submit model-written text answers
+confirmation_timeout_s = 20        # wait this long for LinkedIn's "application sent"
+approval_expiry_days = 3           # an approved review is sent within this many days, else held
+step_log_days = 180                # keep the per-step application log (app_steps) this long; 0 = forever
+auto_approve_above = 0            # send applications scoring above this without you when nothing is flagged; 0 = you approve every one
+
+[browser]
+# Default: a dedicated Chrome profile per user (data/users/<id>/browser-profile); sign in once with
+# `jobagent browser login`. To use your everyday Chrome instead, start it with --remote-debugging-port=9222
+# and set cdp_url = "http://localhost:9222".
+# cdp_url = "http://localhost:9222"
+channel = "chrome"          # chrome | msedge; remove to use Playwright's bundled Chromium
+headless = false
+navigation_timeout_s = 30
+login_timeout_s = 300
+
+[resume]
+# ATS-friendly resume rendered from profile.json by `jobagent resume render`
+font = "Calibri"            # the PDF embeds the matching Windows font, else Arial
+font_size = 10.5
+margin_in = 0.7
+certifications_heading = "Certifications & Courses"   # e.g. "Courses" if the list holds only courses
+# file_stem = "Jane-Doe-Resume"                       # default: <Name>-Resume
+
+# USD per 1M tokens. Used when the provider response has no cost.
+# Keys are "provider/model" exactly as in .env.
+[pricing."anthropic/claude-opus-5-5"]
+input = 4.00
+output = 20.00
+cache_read = 0.20
+
+[pricing."anthropic/claude-haiku-5-5"]
+input = 0.10
+output = 0.50
+
+[pricing."openai/gpt-5.5"]
+cache_read = 0.50
+input = 5.00
+output = 30.00
+
+[pricing."openai/gpt-5.4-mini"]
+cache_read = 0.075
+input = 0.75
+output = 4.50
+
+[pricing."openai/gpt-5.4-nano"]
+input = 0.20
+output = 1.25
+cache_read = 0.02
+
+# Newer OpenAI models are not in DSPy's price catalog yet, so these entries price their calls.
+# Standard tier, <=272K input tokens, from developers.openai.com/api/docs/pricing (2026-12-08).
+[pricing."openai/gpt-6-luna"]
+input = 0.10
+output = 0.50
+cache_read = 0.01
+
+[pricing."openai/gpt-5.6-luna"]
+input = 0.20
+output = 1.20
+cache_read = 0.02
+
+[pricing."openai/gpt-6.1-terra"]
+input = 1.00
+output = 5.00
+cache_read = 0.05
+
+[pricing."openai/gpt-6.1-sol"]
+input = 2.00
+output = 10.00
+cache_read = 0.10
+
+[pricing."openai/gpt-6.2-sol"]
+input = 2.00
+output = 10.00
+cache_read = 0.10
+
+[pricing."openai/gpt-6.2-astra"]
+input = 8.00
+output = 40.00
+cache_read = 0.40
+
+[daily]                      # jobagent daily / jobagent worker (tech-design 17 §5)
+at = "09:00"                 # local time (TZ in Docker)
+weekdays_only = true
+jitter_minutes = 20
+discover_limit = 50          # new jobs per run; 0 = skip discovery
+discover_max_pages = 2
+tailor_limit = 0             # tailor the top N matches (needs [tailoring] enabled); 0 = off
+prepare_limit = 10           # review packets per run, at most (nothing is sent without your approval)
+prepare_review_min_score = 60  # starting floor for preparing "Needs your call" jobs; 0 = only Matched
+review_target = 0            # most jobs kept in Review; 0 = what can still be sent today (cap - sent today)
+review_floor_min = 50        # the floor above follows your decisions; it may go down to this, best jobs first
+auto_prepare_minutes = 30    # refill Review by itself this often when it has room (needs Job Agent Chrome); 0 = off
+auto_prepare_hours = "08:00-21:00"  # local hours for those refills
+learn_after_labels = 10      # re-learn the Matcher after this many new skips, declines or applies to skipped jobs; 0 = off
+# bench_weekday = "sun"     # run the eval bench (docs/workflow/08-eval-bench.md) at the end of that day's run; unset = never
+bench_max_cost_usd = 0.5    # the weekly bench's model budget (also capped by max_cost_usd)
+max_cost_usd = 1.00          # model spend per day across all commands
+chrome_wait_minutes = 30     # Chrome not reachable: retry this long, then skip the browser steps
+
+[agent]                      # the goal-driven agent loop (docs/workflow/16-agent-loop.md), in the web UI service
+enabled = true               # work towards run.daily_application_cap sent today under daily.max_cost_usd, all day
+hours = "09:00-21:00"        # local hours it may use LinkedIn
+search_cooldown_minutes = 180  # per job target; the 09:00 daily search counts
+max_searches_per_day = 5     # the loop's own searches, all targets together (the 09:00 search not counted)
+max_search_pages = 4         # deepest a search goes when results are thin
+budget_reserve_usd = 0.20    # kept for sending approved applications
+retry_failed = true          # prepare a failed job once more (form problems; not closed jobs or CAPTCHAs)
+
+[notify]                     # tech-design 17 §4.3; try it: jobagent notify test
+channels = ["auto"]          # auto = Windows toast (on Windows, not in Docker) + push channels set in .env
+                             # (NOTIFY_URL = ntfy; TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID); or e.g. ["ntfy"]; [] = off
+when = "always"              # or "needs_you": only when something waits for you or went wrong
+ui_url = "http://localhost:8765"   # linked from notifications

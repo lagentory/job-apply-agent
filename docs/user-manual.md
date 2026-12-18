@@ -1,0 +1,172 @@
+# Job Apply Agent: user manual
+
+How to configure the agent after it's installed and running (install: the project [README](../README.md#3-install-and-run)),
+and how to use it day to day. Everything here is done in the web app at **http://localhost:8765** unless it says
+otherwise.
+
+## Contents
+
+1. [First-time setup](#first-time-setup): models and API key, your profile, job targets, limits
+2. [Daily use](#daily-use-web-ui): the tabs of the web app
+3. [Settings reference](#key-settings-dataconfigsettingstoml)
+4. [Commands](#commands): the command line inside the container
+5. [When something needs you](#when-something-needs-you)
+6. [Uninstall](#uninstall)
+
+## First-time setup
+
+Do these four steps once, in order. Until step 1 is done, the agent shows "Set your models" and runs nothing
+that needs a model.
+
+### 1. Models and API key (Settings → Models and keys)
+
+1. **Main model** (matching, answers, tailoring) and **Fast model** (classifying questions), each written as
+   `provider/model`, for example `anthropic/claude-opus-5-5` and `anthropic/claude-haiku-5-5`. Other providers
+   work too (OpenAI, Gemini, DeepSeek, OpenRouter, Groq, xAI, or local Ollama with no key).
+2. Paste that provider's **API key** and click **Test**: one tiny call checks the model and key before you save.
+3. **Save changes.** Keys are stored in `data\users\default\settings.env` and never shown in full again.
+
+### 2. Your profile, from your resume (Profile → Resume)
+
+1. **Drop your resume** (.pdf, .docx or .txt) on the page, then click **Use as my profile**. Importing takes a
+   minute or two; progress shows on Today.
+2. **Check "What your profile says"**: jobs, skills, education, certifications. Every answer and tailored resume is
+   built from these facts. Fix anything wrong in the **Corrections file** on the same page.
+3. Click **Approve profile**. Optionally **Render resume (DOCX and PDF)** to get the resume the agent sends.
+4. Optional: **My LinkedIn profile** compares it with your LinkedIn profile, item by item.
+
+Command-line alternative: copy the file to `data\users\default\resumes\`, then
+`docker compose exec -it agent jobagent profile import-resume /app/data/users/default/resumes/<file>` and
+`docker compose exec -it agent jobagent profile approve`.
+
+### 3. What to search for (Profile → Job targets)
+
+1. Click **Add a job target**: give it a name, the **titles** to search (one per line), and the **places**, each
+   with its own workplace types. For example "Vancouver, BC" with on-site, hybrid and remote, and "United States" with
+   remote only. Optionally pick the resume sent with these jobs.
+2. Under **Defaults and rules for every target**, set what applies to all targets: companies and keywords to
+   exclude, minimum salary, how recent a posting must be.
+3. Add more targets for other kinds of jobs. Later, **More titles to search** suggests titles your good matches
+   use, one click each.
+
+### 4. Limits, then let it work (Settings)
+
+Check these before the first day. New installs start with:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| Applications sent per day | 5 | the daily goal and cap; raise it once you trust what the agent prepares |
+| Model spend per day | $1.00 | all model calls together; the agent stops spending at this |
+| Approve without me when the score is above | 0 (off) | prepared applications scoring above this, with nothing flagged to check, are sent without you; **0 = you approve every one**. 70 is a common choice once you trust the matching |
+| Working hours (Agent) | 09:00–21:00 | when the agent loop works |
+| Start at (Daily run) | 09:00, weekdays | the scheduled search, match and prepare |
+
+That's all: the **agent loop starts by itself**. It searches your targets, matches jobs against your profile,
+prepares applications up to LinkedIn's review page and puts them in **Review**, asks on **Questions** when a form
+asks something your profile and earlier answers don't cover, and sends what you (or the score rule) approved.
+**Today** shows what it's doing; **Pause** stops everything.
+
+### Good to know
+
+- Settings you change on the page are saved in `data\users\default\settings.toml`. To edit the app-wide defaults
+  by hand instead: `mkdir data\config`, copy `src\jobagent\defaults\settings.example.toml` to
+  `data\config\settings.toml`, edit it, then `docker compose restart`.
+- Commands run inside the container: `docker compose exec -T agent jobagent ...` (list below). Don't write
+  `data\app.db` from the host while the container runs.
+- Updating: `git pull`, `docker compose build`, `docker compose up -d`. Your `data\` folder is kept.
+- Tested on Windows 11 with Rancher Desktop (`scripts/setup-windows.ps1` for the quick start). The Mac scripts
+  (`scripts/setup-mac.sh`, `scripts/install-chrome-launcher.sh`) follow the same steps with Docker Desktop or
+  Rancher Desktop for Mac.
+
+## Daily use (web UI)
+
+Open http://localhost:8765. Pick Light, Dark or Match system, a dark style and how much motion you want under
+**Settings → Appearance and motion** (each dark style shows a small preview); Ctrl-K opens the command menu. On Matches, `J`/`K` move between
+jobs, `A` applies, `S` skips and `U` undoes.
+
+| Tab | What you do there |
+|---|---|
+| **Today** | What happened today and what's waiting for you; pause or resume the agent |
+| **Review** | Approve or decline prepared applications, then send the approved ones |
+| **Matches** | Jobs that need your call. Sort by best score, or by newest posting then score; prepare the best ones now |
+| **Questions** | Answer what the agent couldn't answer safely; it suggests answers from your history. Every waiting job shows its Matcher score; view by question or by job, and send one job back to Matches or drop it without affecting the others |
+| **Applications** | Each application, with its per-step timeline (time, cost, fields, where it stopped) |
+| **Runs** | Background runs and their logs |
+| **Reports** | Per-day numbers (found, skipped, needs your call, prepared, approved, submitted, cost) and by job target; daily reports, the eval bench and the safety gate's state |
+| **Profile** | **Job targets**: titles, places (each with its own workplace types), resume per target, defaults and rules. **Resume**: your profile, resume files, and a side-by-side comparison with your LinkedIn profile, where you copy items either way, one at a time. **Answers**: your saved answers to application questions, to search, edit or delete; answers about one company or job are kept with that job only |
+| **Settings** | Models and API keys (with a Test button), every limit and option, and buttons that open LinkedIn pages in Job Agent Chrome |
+
+## Key settings (`data/config/settings.toml`)
+
+| Setting | What it does |
+|---|---|
+| `[run] mode` | `dry_run`, `prepare` (fill to the review page, you approve), `review` or `auto` |
+| `[run] daily_application_cap` | Most applications sent per day |
+| `[matching] apply_threshold` | Score at which the Matcher says "apply" (70) |
+| `[daily] at`, `prepare_limit`, `max_cost_usd` | Daily run time, most jobs prepared per run, daily model budget |
+| `[daily] review_target`, `review_floor_min` | Cap on Review's size (0 means the daily cap), lowest score floor |
+| `[apply] auto_approve_above` | Approve without you above this score when nothing is flagged (0 = off) |
+| `[daily] auto_prepare_minutes`, `auto_prepare_hours` | How often Review refills itself (0 turns it off), and when |
+| `[agent] enabled`, `hours` | The all-day agent loop, and when it may use LinkedIn (09:00–21:00) |
+| `[agent] search_cooldown_minutes`, `max_searches_per_day`, `max_search_pages` | Extra searches: 180 min per target, 5 a day, up to 4 pages |
+| `[agent] budget_reserve_usd`, `retry_failed` | Budget kept for sending ($0.20); one retry for failed forms |
+| `[daily] bench_weekday` | Weekly eval bench run (off by default) |
+| `[apply] step_log_days` | How long per-step logs are kept (180 days) |
+
+Models, provider and API keys are set on **Settings → Models and keys** (or in `.env`). Your own LinkedIn and
+resume profile stays in `data/users/<id>/`, which is never committed.
+
+## Commands
+
+Run inside the container as `docker compose exec -T agent jobagent ...`. `--user ID` picks a user (default `default`).
+
+| Area | Commands |
+|---|---|
+| Setup | `init`, `config check`, `user list` / `export` / `delete --yes` |
+| Profile | `profile import-resume FILE`, `profile sync` (your LinkedIn profile, read-only), `profile apply-extras`, `profile show`, `profile approve`, `resume render` |
+| Browser | `browser login`, `browser check` |
+| Jobs | `search [--target NAME]`, `jobs list`, `jobs show ID`, `match`, `review matches`, `label jobs` |
+| Apply | `apply --mode dry_run\|prepare\|review [--limit N] [--job ID]`, `review applications`, `review show ID`, `review approve ID`, `review decline ID`, `submit-approved` |
+| Questions and answers | `questions pending`, `questions suggest`, `ask "QUESTION"`, `answers draft` / `import FILE` / `list` / `delete ID` |
+| Tailoring (optional) | `tailor JOB_ID [--cover-letter]`, `tailored show ID`, `tailored rate ID better\|same\|worse` |
+| Daily run | `daily`, `worker`, `schedule status`, `report [--date D]`, `notify test`, `ui` |
+| Models and learning | `modules`, `run MODULE -i key=value`, `examples import\|list\|seed`, `optimize MODULE`, `eval MODULE [--model ...]`, `learn`, `programs list` / `activate ID`, `prompts show MODULE` |
+| Eval bench | `bench export`, `bench run [--suite all\|modules\|safety\|retrieval\|trajectory]`, `bench gate [--force]` |
+| Cost | `usage [--by module\|command\|run_id\|phase\|model\|day] [--since 7d] [--runs]` |
+
+Every model call is logged with tokens and cost, never prompt text. Optional Grafana Cloud export: install the
+`otel` extra, set `JOBAGENT_OTEL=on` and `OTEL_*` in `.env`, and import
+`observability/grafana/jobagent-cost-tokens.json`.
+
+## When something needs you
+
+The agent works on its own until it needs you. The **Agent** panel on **Today** says what it waits for:
+
+| The panel says | What it means | What you do |
+|---|---|---|
+| **Waiting for you** | Applications wait in **Review**, or a form question waits in **Questions** | Approve or decline in Review; answer in Questions. The agent goes on at once. |
+| **LinkedIn needs you** | LinkedIn signed you out, or asks for a code or a CAPTCHA | Do it yourself in the Job Agent Chrome window. The agent never types your password or solves a CAPTCHA. |
+| **Chrome not reachable** | The Job Agent Chrome window is closed | Open **Job Agent Chrome** (Windows: the Desktop shortcut; Mac: `~/Applications`). |
+| **Set your models** | No AI model or key yet | Settings → Models and keys (first-time setup, step 1). |
+| **Budget spent** | Today's model spend reached your daily budget | Nothing; it carries on tomorrow. Or raise **Model spend per day** in Settings. |
+| **Goal met** | Today's number of applications is sent | Nothing; it keeps a stock of good jobs for the next days. |
+| **Outside hours** | Outside the agent's working hours (09:00–21:00 by default) | Nothing, or change **Working hours** in Settings → Agent. |
+| **Paused** | You paused it | Click **Resume**. |
+
+Nothing happened today? Your computer was off or asleep, or Docker wasn't running. Start Docker
+(`docker compose up -d` in the project folder); the agent picks up where it stopped, or use **Run daily now** on
+Today.
+
+**What the agent never does:** type your LinkedIn password or solve a CAPTCHA; make up experience or answers (it
+asks you); send more than your daily limit or spend more than your budget; send an application that needs a look
+without your approval; put the web app or its control of Job Agent Chrome on the internet (both are reachable
+only from your own computer); or touch your everyday Chrome.
+
+## Uninstall
+
+1. In the project folder: `docker compose down`.
+2. Remove Job Agent Chrome and its LinkedIn session:
+   - Windows: `powershell -ExecutionPolicy Bypass -File scripts\install-chrome-launcher.ps1 -Uninstall -RemoveProfile`
+   - Mac: `bash scripts/install-chrome-launcher.sh --uninstall --remove-profile`
+3. Delete the project folder. Your data (profile, answers, history, keys) is in its `data` folder, so this removes
+   it too.

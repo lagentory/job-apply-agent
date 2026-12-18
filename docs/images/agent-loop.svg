@@ -1,0 +1,199 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1052" width="800" height="1052" role="img" aria-labelledby="agent-loop-title agent-loop-desc">
+  <title id="agent-loop-title">Agent loop: one turn and its rules</title>
+  <desc id="agent-loop-desc">Each turn the job agent observes today's sends, spend, Review and job stock, waits if it can't work, otherwise picks the first rule that applies (check, send, match, prepare, retry, search, learn, tidy), runs that one command, then starts the next turn or stalls the action for 30 minutes if it made no progress.</desc>
+  <style>
+    .bg, .mask { fill: #f5f5f5; }
+    .node { fill: #f5f5f5; stroke: #2d3142; stroke-width: 1; }
+    .wait { fill: rgba(45,49,66,0.03); stroke: rgba(45,49,66,0.30); stroke-width: 1; stroke-dasharray: 4 3; }
+    .focal { fill: rgba(191,69,32,0.08); stroke: #bf4520; stroke-width: 1.2; }
+    .name { font-family: Geist, Inter, "Segoe UI", -apple-system, Helvetica, Arial, sans-serif; font-size: 12px; font-weight: 600; fill: #2d3142; }
+    .cond { font-family: Geist, Inter, "Segoe UI", -apple-system, Helvetica, Arial, sans-serif; font-size: 11px; fill: #2d3142; }
+    .cond.wc { fill: #5a6580; font-style: italic; }
+    .sub { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 9px; fill: #4f5d75; }
+    .lbl { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 8px; letter-spacing: 0.06em; fill: #4f5d75; }
+    .eyebrow { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 8px; font-weight: 500; letter-spacing: 0.18em; fill: #5a6580; }
+    .tag { fill: none; stroke: rgba(45,49,66,0.40); stroke-width: 0.8; }
+    .tag.wtag { stroke-dasharray: 3 2; stroke: rgba(45,49,66,0.30); }
+    .tagt { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 8px; font-weight: 500; letter-spacing: 0.06em; fill: #2d3142; }
+    .tagt.wt { fill: #5a6580; }
+    .arrow { fill: none; stroke: #4f5d75; stroke-width: 1; }
+    .arrow.ret { stroke-dasharray: 5 4; }
+    .arrow.acc { stroke: #bf4520; stroke-width: 1.2; }
+    .tip { fill: #4f5d75; }
+    .tip-acc { fill: #bf4520; }
+    .rule { stroke: rgba(45,49,66,0.10); stroke-width: 0.8; }
+    @media (prefers-color-scheme: dark) {
+      .bg, .mask { fill: #2d3142; }
+      .node { fill: #2d3142; stroke: #f5f5f5; }
+      .wait { fill: rgba(245,245,245,0.03); stroke: rgba(245,245,245,0.30); }
+      .focal { fill: rgba(240,138,89,0.10); stroke: #f08a59; }
+      .name, .cond, .tagt { fill: #f5f5f5; }
+      .sub, .lbl { fill: #bfc0c0; }
+      .eyebrow, .cond.wc, .tagt.wt { fill: #949eb2; }
+      .tag { stroke: rgba(245,245,245,0.40); }
+      .tag.wtag { stroke: rgba(245,245,245,0.30); }
+      .arrow { stroke: #bfc0c0; }
+      .arrow.acc { stroke: #f08a59; }
+      .tip { fill: #bfc0c0; }
+      .tip-acc { fill: #f08a59; }
+      .rule { stroke: rgba(245,245,245,0.10); }
+    }
+  </style>
+  <defs>
+    <marker id="agent-loop-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon class="tip" points="0 0, 8 3, 0 6"/></marker>
+    <marker id="agent-loop-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon class="tip-acc" points="0 0, 8 3, 0 6"/></marker>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="800" height="1052"/>
+  <text class="eyebrow" x="24" y="24">JOB AGENT LOOP · GOAL: SEND 30 A DAY UNDER $3.00 · 09:00–21:00</text>
+
+  <!-- Arrows first, so they sit behind the nodes -->
+  <path class="arrow" d="M280 92 V130" marker-end="url(#agent-loop-arrow)"/>
+  <path class="arrow" d="M280 200 V214" marker-end="url(#agent-loop-arrow)"/>
+  <path class="arrow" d="M280 296 V334" marker-end="url(#agent-loop-arrow)"/>
+  <path class="arrow" d="M356 256 H438" marker-end="url(#agent-loop-arrow)"/>
+  <path class="arrow" d="M280 404 V442" marker-end="url(#agent-loop-arrow)"/>
+  <path class="arrow" d="M280 512 V530" marker-end="url(#agent-loop-arrow)"/>
+  <path class="arrow" d="M356 572 H438" marker-end="url(#agent-loop-arrow)"/>
+  <path class="arrow ret" d="M608 538 V306" marker-end="url(#agent-loop-arrow)"/>
+  <path class="arrow ret" d="M608 208 V74 Q608 66 600 66 H412" marker-end="url(#agent-loop-arrow)"/>
+  <path class="arrow acc" d="M204 572 H104 Q96 572 96 564 V74 Q96 66 104 66 H148" marker-end="url(#agent-loop-arrow-accent)"/>
+
+  <!-- Arrow labels (masked, off the line) -->
+  <rect class="mask" x="288" y="310" width="24" height="12" rx="2"/>
+  <text class="lbl" x="300" y="319" text-anchor="middle">YES</text>
+  <rect class="mask" x="384" y="234" width="24" height="12" rx="2"/>
+  <text class="lbl" x="396" y="243" text-anchor="middle">NO</text>
+  <rect class="mask" x="384" y="550" width="24" height="12" rx="2"/>
+  <text class="lbl" x="396" y="559" text-anchor="middle">NO</text>
+  <rect class="mask" x="142" y="550" width="24" height="12" rx="2"/>
+  <text class="lbl" x="154" y="559" text-anchor="middle">YES</text>
+  <rect class="mask" x="32" y="314" width="56" height="12" rx="2"/>
+  <text class="lbl" x="88" y="323" text-anchor="end">NEXT TURN</text>
+  <rect class="mask" x="616" y="416" width="40" height="12" rx="2"/>
+  <text class="lbl" x="620" y="425">SLEEP</text>
+  <rect class="mask" x="616" y="130" width="76" height="12" rx="2"/>
+  <text class="lbl" x="620" y="139">NEXT TURN</text>
+
+  <!-- Start of a turn -->
+  <rect class="node" x="150" y="40" width="260" height="52" rx="20"/>
+  <text class="name" x="280" y="62" text-anchor="middle">Agent turn</text>
+  <text class="sub" x="280" y="80" text-anchor="middle">after each run ends, or after a wait</text>
+
+  <!-- Observe -->
+  <rect class="node" x="150" y="132" width="260" height="68" rx="6"/>
+  <text class="name" x="280" y="154" text-anchor="middle">Observe</text>
+  <text class="sub" x="280" y="172" text-anchor="middle">sent today / 30 · spent / $3.00</text>
+  <text class="sub" x="280" y="186" text-anchor="middle">Review room · approved · stock / 60</text>
+
+  <!-- Decision: can work now? -->
+  <polygon class="node" points="280,216 356,256 280,296 204,256"/>
+  <text class="name" x="280" y="260" text-anchor="middle">Can work now?</text>
+
+  <!-- Wait -->
+  <rect class="wait" x="440" y="208" width="336" height="96" rx="6"/>
+  <text class="name" x="608" y="230" text-anchor="middle">Wait · re-check every 5 min</text>
+  <text class="sub" x="608" y="250" text-anchor="middle">paused · outside 09:00–21:00 · daily run going</text>
+  <text class="sub" x="608" y="266" text-anchor="middle">a run is busy · LinkedIn sign-in or CAPTCHA</text>
+  <text class="sub" x="608" y="282" text-anchor="middle">30 sent and stock full (60)</text>
+
+  <!-- Pick next action -->
+  <rect class="node" x="150" y="336" width="260" height="68" rx="6"/>
+  <text class="name" x="280" y="358" text-anchor="middle">Pick next action</text>
+  <text class="sub" x="280" y="376" text-anchor="middle">first rule below that applies</text>
+  <text class="sub" x="280" y="390" text-anchor="middle">only if its cost fits; $0.20 kept for sends</text>
+
+  <!-- Run one command (focal) -->
+  <rect class="focal" x="150" y="444" width="260" height="68" rx="6"/>
+  <text class="name" x="280" y="466" text-anchor="middle">Run one command</text>
+  <text class="sub" x="280" y="484" text-anchor="middle">submit · match · prepare · search · learn</text>
+  <text class="sub" x="280" y="498" text-anchor="middle">same queue as your buttons</text>
+
+  <!-- Decision: made progress? -->
+  <polygon class="node" points="280,532 356,572 280,612 204,572"/>
+  <text class="name" x="280" y="576" text-anchor="middle">Made progress?</text>
+
+  <!-- Stall -->
+  <rect class="wait" x="440" y="538" width="336" height="68" rx="6"/>
+  <text class="name" x="608" y="560" text-anchor="middle">Stall this action 30 min</text>
+  <text class="sub" x="608" y="578" text-anchor="middle">it failed or changed nothing</text>
+  <text class="sub" x="608" y="592" text-anchor="middle">one notification per reason</text>
+
+  <!-- Rules: what "Pick next action" checks, in order -->
+  <line class="rule" x1="24" y1="644" x2="776" y2="644"/>
+  <text class="eyebrow" x="24" y="668">PICK NEXT ACTION · THE FIRST RULE THAT APPLIES WINS</text>
+  <text class="eyebrow" x="32" y="692" text-anchor="middle">#</text>
+  <text class="eyebrow" x="52" y="692">ACTION</text>
+  <text class="eyebrow" x="132" y="692">WHEN</text>
+  <text class="eyebrow" x="776" y="692" text-anchor="end">RUNS (JOBAGENT …)</text>
+  <text class="sub" x="32" y="716" text-anchor="middle">1</text>
+  <rect class="tag" x="52" y="706" width="64" height="14" rx="2"/>
+  <text class="tagt" x="84" y="716" text-anchor="middle">CHECK</text>
+  <text class="cond" x="132" y="716">Something changed since the last safety check, and approvals wait</text>
+  <text class="sub" x="776" y="716" text-anchor="end">bench gate</text>
+  <text class="sub" x="32" y="740" text-anchor="middle">2</text>
+  <rect class="tag" x="52" y="730" width="64" height="14" rx="2"/>
+  <text class="tagt" x="84" y="740" text-anchor="middle">SEND</text>
+  <text class="cond" x="132" y="740">Approved applications (yours, or automatic above score 70)</text>
+  <text class="sub" x="776" y="740" text-anchor="end">submit-approved</text>
+  <text class="sub" x="32" y="764" text-anchor="middle"></text>
+  <rect class="tag wtag" x="52" y="754" width="64" height="14" rx="2"/>
+  <text class="tagt wt" x="84" y="764" text-anchor="middle">WAIT</text>
+  <text class="cond wc" x="132" y="764">Budget spent: what's left is at or below the $0.20 reserve</text>
+  <text class="sub" x="32" y="788" text-anchor="middle">3</text>
+  <rect class="tag" x="52" y="778" width="64" height="14" rx="2"/>
+  <text class="tagt" x="84" y="788" text-anchor="middle">MATCH</text>
+  <text class="cond" x="132" y="788">Newly found jobs, as many as today's budget fits</text>
+  <text class="sub" x="776" y="788" text-anchor="end">match</text>
+  <text class="sub" x="32" y="812" text-anchor="middle"></text>
+  <rect class="tag wtag" x="52" y="802" width="64" height="14" rx="2"/>
+  <text class="tagt wt" x="84" y="812" text-anchor="middle">WAIT</text>
+  <text class="cond wc" x="132" y="812">Job Agent Chrome isn't reachable</text>
+  <text class="sub" x="32" y="836" text-anchor="middle">4</text>
+  <rect class="tag" x="52" y="826" width="64" height="14" rx="2"/>
+  <text class="tagt" x="84" y="836" text-anchor="middle">PREPARE</text>
+  <text class="cond" x="132" y="836">Review has room: 30 − sent today − already in Review</text>
+  <text class="sub" x="776" y="836" text-anchor="end">apply --mode prepare</text>
+  <text class="sub" x="32" y="860" text-anchor="middle">5</text>
+  <rect class="tag" x="52" y="850" width="64" height="14" rx="2"/>
+  <text class="tagt" x="84" y="860" text-anchor="middle">RETRY</text>
+  <text class="cond" x="132" y="860">A failed application (form problem), once</text>
+  <text class="sub" x="776" y="860" text-anchor="end">apply --mode prepare</text>
+  <text class="sub" x="32" y="884" text-anchor="middle">6</text>
+  <rect class="tag" x="52" y="874" width="64" height="14" rx="2"/>
+  <text class="tagt" x="84" y="884" text-anchor="middle">SEARCH</text>
+  <text class="cond" x="132" y="884">Review short or stock &lt; 60 · 180 min per target · 5 a day</text>
+  <text class="sub" x="776" y="884" text-anchor="end">search</text>
+  <text class="sub" x="32" y="908" text-anchor="middle">7</text>
+  <rect class="tag" x="52" y="898" width="64" height="14" rx="2"/>
+  <text class="tagt" x="84" y="908" text-anchor="middle">LEARN</text>
+  <text class="cond" x="132" y="908">10 skips or declines since the last re-learn</text>
+  <text class="sub" x="776" y="908" text-anchor="end">learn</text>
+  <text class="sub" x="32" y="932" text-anchor="middle">8</text>
+  <rect class="tag" x="52" y="922" width="64" height="14" rx="2"/>
+  <text class="tagt" x="84" y="932" text-anchor="middle">CHECK</text>
+  <text class="cond" x="132" y="932">Something changed: check now, in a quiet moment</text>
+  <text class="sub" x="776" y="932" text-anchor="end">bench gate</text>
+  <text class="sub" x="32" y="956" text-anchor="middle">9</text>
+  <rect class="tag" x="52" y="946" width="64" height="14" rx="2"/>
+  <text class="tagt" x="84" y="956" text-anchor="middle">TIDY</text>
+  <text class="cond" x="132" y="956">Your answers that have no question type yet</text>
+  <text class="sub" x="776" y="956" text-anchor="end">questions key-answers</text>
+  <text class="sub" x="32" y="980" text-anchor="middle"></text>
+  <rect class="tag wtag" x="52" y="970" width="64" height="14" rx="2"/>
+  <text class="tagt wt" x="84" y="980" text-anchor="middle">WAIT</text>
+  <text class="cond wc" x="132" y="980">For you (Review, Questions tab), otherwise idle 30 min</text>
+  <!-- Legend -->
+  <line class="rule" x1="24" y1="1004" x2="776" y2="1004"/>
+  <text class="eyebrow" x="24" y="1032">LEGEND</text>
+  <rect class="node" x="88" y="1020" width="32" height="16" rx="8"/>
+  <text class="sub" x="128" y="1032">Turn starts</text>
+  <rect class="node" x="216" y="1020" width="32" height="16" rx="4"/>
+  <text class="sub" x="256" y="1032">Step</text>
+  <polygon class="node" points="344,1020 356,1028 344,1036 332,1028"/>
+  <text class="sub" x="364" y="1032">Decision</text>
+  <rect class="wait" x="448" y="1020" width="32" height="16" rx="4"/>
+  <text class="sub" x="488" y="1032">Waiting</text>
+  <line class="arrow acc" x1="576" y1="1028" x2="604" y2="1028"/>
+  <text class="sub" x="612" y="1032">Main loop</text>
+</svg>

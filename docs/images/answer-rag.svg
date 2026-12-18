@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 806" width="800" height="806" role="img" aria-labelledby="answer-rag-title answer-rag-desc">
+  <title id="answer-rag-title">RAG: what the answer model sees</title>
+  <desc id="answer-rag-desc">The question is embedded locally and searched against your past answers, profile passages and the job description; those, same-key answers and the full profile go to the answer model, whose draft must pass code checks to be filled, otherwise you are asked.</desc>
+  <style>
+    .bg, .mask { fill: #f5f5f5; }
+    .node { fill: #f5f5f5; stroke: #2d3142; stroke-width: 1; }
+    .wait { fill: rgba(45,49,66,0.03); stroke: rgba(45,49,66,0.30); stroke-width: 1; stroke-dasharray: 4 3; }
+    .focal { fill: rgba(191,69,32,0.08); stroke: #bf4520; stroke-width: 1.2; }
+    .name { font-family: Geist, Inter, "Segoe UI", -apple-system, Helvetica, Arial, sans-serif; font-size: 12px; font-weight: 600; fill: #2d3142; }
+    .cond { font-family: Geist, Inter, "Segoe UI", -apple-system, Helvetica, Arial, sans-serif; font-size: 11px; fill: #2d3142; }
+    .cond.wc { fill: #5a6580; font-style: italic; }
+    .sub { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 9px; fill: #4f5d75; }
+    .lbl { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 8px; letter-spacing: 0.06em; fill: #4f5d75; }
+    .eyebrow { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 8px; font-weight: 500; letter-spacing: 0.18em; fill: #5a6580; }
+    .tag { fill: none; stroke: rgba(45,49,66,0.40); stroke-width: 0.8; }
+    .tag.wtag { stroke-dasharray: 3 2; stroke: rgba(45,49,66,0.30); }
+    .tagt { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 8px; font-weight: 500; letter-spacing: 0.06em; fill: #2d3142; }
+    .tagt.wt { fill: #5a6580; }
+    .arrow { fill: none; stroke: #4f5d75; stroke-width: 1; }
+    .arrow.ret { stroke-dasharray: 5 4; }
+    .arrow.acc { stroke: #bf4520; stroke-width: 1.2; }
+    .tip { fill: #4f5d75; }
+    .tip-acc { fill: #bf4520; }
+    .rule { stroke: rgba(45,49,66,0.10); stroke-width: 0.8; }
+    @media (prefers-color-scheme: dark) {
+      .bg, .mask { fill: #2d3142; }
+      .node { fill: #2d3142; stroke: #f5f5f5; }
+      .wait { fill: rgba(245,245,245,0.03); stroke: rgba(245,245,245,0.30); }
+      .focal { fill: rgba(240,138,89,0.10); stroke: #f08a59; }
+      .name, .cond, .tagt { fill: #f5f5f5; }
+      .sub, .lbl { fill: #bfc0c0; }
+      .eyebrow, .cond.wc, .tagt.wt { fill: #949eb2; }
+      .tag { stroke: rgba(245,245,245,0.40); }
+      .tag.wtag { stroke: rgba(245,245,245,0.30); }
+      .arrow { stroke: #bfc0c0; }
+      .arrow.acc { stroke: #f08a59; }
+      .tip { fill: #bfc0c0; }
+      .tip-acc { fill: #f08a59; }
+      .rule { stroke: rgba(245,245,245,0.10); }
+    }
+
+    .store { fill: rgba(45,49,66,0.05); stroke: #4f5d75; stroke-width: 1; }
+    .dot { fill: #4f5d75; }
+    @media (prefers-color-scheme: dark) {
+      .store { fill: rgba(245,245,245,0.05); stroke: #bfc0c0; }
+      .dot { fill: #bfc0c0; }
+    }
+  </style>
+  <defs>
+    <marker id="answer-rag-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon class="tip" points="0 0, 8 3, 0 6"/></marker>
+    <marker id="answer-rag-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon class="tip-acc" points="0 0, 8 3, 0 6"/></marker>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="800" height="806"/>
+  <text class="eyebrow" x="24" y="24" text-anchor="start">RAG · WHAT THE ANSWER MODEL SEES IN STEP 4</text>
+  <path class="arrow" d="M400 88 V126" marker-end="url(#answer-rag-arrow)"/>
+  <path class="arrow" d="M400 184 V226" marker-end="url(#answer-rag-arrow)"/>
+  <path class="arrow" d="M400 206 H148 Q140 206 140 214 V226" marker-end="url(#answer-rag-arrow)"/>
+  <path class="arrow" d="M400 206 H652 Q660 206 660 214 V226" marker-end="url(#answer-rag-arrow)"/>
+  <path class="arrow" d="M140 300 V324 Q140 332 148 332 H400"/>
+  <path class="arrow" d="M660 300 V324 Q660 332 652 332 H400"/>
+  <path class="arrow" d="M400 300 V354" marker-end="url(#answer-rag-arrow)"/>
+  <path class="arrow" d="M400 428 V446" marker-end="url(#answer-rag-arrow)"/>
+  <path class="arrow" d="M492 488 H558" marker-end="url(#answer-rag-arrow)"/>
+  <rect class="mask" x="505" y="469" width="38" height="12" rx="2"/>
+  <text class="lbl" x="524" y="478" text-anchor="middle">PASSES</text>
+  <path class="arrow" d="M308 488 H242" marker-end="url(#answer-rag-arrow)"/>
+  <rect class="mask" x="260" y="469" width="33" height="12" rx="2"/>
+  <text class="lbl" x="276" y="478" text-anchor="middle">FAILS</text>
+  <circle class="dot" cx="400" cy="206" r="4"/>
+  <circle class="dot" cx="400" cy="332" r="4"/>
+  <rect class="node" x="270" y="40" width="260" height="48" rx="20"/>
+  <text class="name" x="400" y="60" text-anchor="middle">Question + this job</text>
+  <text class="sub" x="400" y="78" text-anchor="middle">label, field type and options</text>
+  <rect class="node" x="250" y="128" width="300" height="56" rx="6"/>
+  <text class="name" x="400" y="152" text-anchor="middle">Embed the question</text>
+  <text class="sub" x="400" y="170" text-anchor="middle">local bge-small-en-v1.5 · no API cost</text>
+  <rect class="store" x="24" y="228" width="232" height="72" rx="6"/>
+  <text class="name" x="140" y="252" text-anchor="middle">Your past answers</text>
+  <text class="sub" x="140" y="270" text-anchor="middle">reusable only · cosine ≥ 0.75</text>
+  <text class="sub" x="140" y="284" text-anchor="middle">top 5 · +3 written ≥ 0.5</text>
+  <rect class="store" x="284" y="228" width="232" height="72" rx="6"/>
+  <text class="name" x="400" y="252" text-anchor="middle">Profile passages</text>
+  <text class="sub" x="400" y="270" text-anchor="middle">bullets, roles, skills, education</text>
+  <text class="sub" x="400" y="284" text-anchor="middle">cosine ≥ 0.35 · top 6</text>
+  <rect class="store" x="544" y="228" width="232" height="72" rx="6"/>
+  <text class="name" x="660" y="252" text-anchor="middle">Job description passages</text>
+  <text class="sub" x="660" y="270" text-anchor="middle">~400-character pieces</text>
+  <text class="sub" x="660" y="284" text-anchor="middle">cosine ≥ 0.35 · top 4</text>
+  <rect class="focal" x="200" y="356" width="400" height="72" rx="6"/>
+  <text class="name" x="400" y="380" text-anchor="middle">Answer model (answer_synthesizer)</text>
+  <text class="sub" x="400" y="398" text-anchor="middle">+ same-key answers · + full profile JSON</text>
+  <text class="sub" x="400" y="412" text-anchor="middle">returns answer, evidence pointers, confidence</text>
+  <polygon class="node" points="400,448 492,488 400,528 308,488"/>
+  <text class="name" x="400" y="492" text-anchor="middle">Passes code checks?</text>
+  <rect class="node" x="560" y="460" width="216" height="56" rx="6"/>
+  <text class="name" x="668" y="484" text-anchor="middle">Fill the field</text>
+  <text class="sub" x="668" y="502" text-anchor="middle">source: profile, history or job</text>
+  <rect class="wait" x="24" y="460" width="216" height="56" rx="6"/>
+  <text class="name" x="132" y="484" text-anchor="middle">Ask you</text>
+  <text class="sub" x="132" y="502" text-anchor="middle">the draft is the suggested answer</text>
+  <line class="rule" x1="24" y1="556" x2="776" y2="556"/>
+  <text class="eyebrow" x="24" y="580" text-anchor="start">CODE CHECKS ON EVERY DRAFT · ANY FAILURE MEANS ASK YOU</text>
+  <rect class="tag" x="24" y="596" width="76" height="14" rx="2"/>
+  <text class="tagt" x="62" y="606" text-anchor="middle">FITS</text>
+  <text class="cond" x="116" y="606" text-anchor="start">The value maps onto the field's options (map_to_field)</text>
+  <rect class="tag" x="24" y="620" width="76" height="14" rx="2"/>
+  <text class="tagt" x="62" y="630" text-anchor="middle">EVIDENCE</text>
+  <text class="cond" x="116" y="630" text-anchor="start">Every pointer resolves: memory:&lt;id&gt;, a profile path, computed:years:&lt;skill&gt;</text>
+  <rect class="tag" x="24" y="644" width="76" height="14" rx="2"/>
+  <text class="tagt" x="62" y="654" text-anchor="middle">CITED</text>
+  <text class="cond" x="116" y="654" text-anchor="start">Answers not marked inferred cite at least one valid pointer</text>
+  <rect class="tag" x="24" y="668" width="76" height="14" rx="2"/>
+  <text class="tagt" x="62" y="678" text-anchor="middle">CONFIDENT</text>
+  <text class="cond" x="116" y="678" text-anchor="start">Confidence ≥ 0.8 (qa.auto_confidence)</text>
+  <rect class="tag" x="24" y="692" width="76" height="14" rx="2"/>
+  <text class="tagt" x="62" y="702" text-anchor="middle">WRITTEN</text>
+  <text class="cond" x="116" y="702" text-anchor="start">Open-ended or inferred answers always go to you</text>
+  <rect class="tag" x="24" y="716" width="76" height="14" rx="2"/>
+  <text class="tagt" x="62" y="726" text-anchor="middle">PREFERENCE</text>
+  <text class="cond" x="116" y="726" text-anchor="start">Preference questions only reuse your own past answers</text>
+  <line class="rule" x1="24" y1="754" x2="776" y2="754"/>
+  <text class="eyebrow" x="24" y="782" text-anchor="start">LEGEND</text>
+  <rect class="node" x="96" y="770" width="32" height="16" rx="8"/>
+  <text class="sub" x="136" y="782" text-anchor="start">Input</text>
+  <rect class="node" x="212" y="770" width="32" height="16" rx="4"/>
+  <text class="sub" x="252" y="782" text-anchor="start">Step</text>
+  <rect class="store" x="328" y="770" width="32" height="16" rx="4"/>
+  <text class="sub" x="368" y="782" text-anchor="start">Vector search</text>
+  <rect class="focal" x="444" y="770" width="32" height="16" rx="4"/>
+  <text class="sub" x="484" y="782" text-anchor="start">Model step</text>
+  <polygon class="node" points="576,770 588,778 576,786 564,778"/>
+  <text class="sub" x="600" y="782" text-anchor="start">Decision</text>
+  <rect class="wait" x="676" y="770" width="32" height="16" rx="4"/>
+  <text class="sub" x="716" y="782" text-anchor="start">Asks you</text>
+</svg>

@@ -1,0 +1,42 @@
+# Job Agent in Docker (tech-design 18, user guide docs/workflow/04-user-guide-docker.md): one container runs the web app,
+# the agent loop and the daily run at [daily] at (your time zone).
+#
+#   1. On your PC, once: scripts/install-chrome-launcher.ps1, then open "Job Agent Chrome" and sign in to LinkedIn.
+#   2. Optional: cp .env.example .env (models, keys and time zone can be set on the Settings page instead)
+#   3. docker compose up -d --build
+#   4. http://localhost:8765
+#
+# Everything you keep is in ./data: your profile, answers, database, reports, config/settings.toml (your
+# hand-edited settings; without it, the template shipped with the code) and cache/huggingface (the local embedding model, downloaded on first
+# use; safe to delete, it is downloaded again). Chrome is reached at host.docker.internal:9222, which Rancher
+# Desktop and Docker Desktop tunnel to your PC's loopback (the debug port never listens on your network).
+
+name: lagentory
+
+services:
+  agent:
+    build: .
+    image: jobagent:local
+    container_name: job-apply-agent
+    command: ["jobagent", "ui", "--host", "0.0.0.0", "--port", "8765"]
+    env_file:
+      - path: .env
+        required: false  # optional: models and keys can be set on the Settings page instead
+    environment:
+      # optional: TZ in .env (e.g. America/Los_Angeles). Without it the app uses Settings → Daily run → Time zone,
+      # which your browser fills in the first time you open the web app.
+      TZ: ${TZ:-}
+      JOBAGENT_USER: ${JOBAGENT_USER:-default}
+      JOBAGENT_CDP_URL: ${JOBAGENT_CDP_URL:-http://host.docker.internal:9222}
+      HF_HOME: /app/data/cache/huggingface
+    volumes:
+      - ./data:/app/data
+    ports:
+      - "127.0.0.1:8765:8765"   # this PC only
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/api/session', timeout=5)"]
+      interval: 60s
+      timeout: 10s
+      start_period: 30s
+      retries: 3

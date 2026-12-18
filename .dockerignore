@@ -1,0 +1,21 @@
+# Never in the image: secrets and your data (mounted at run time instead)
+.env
+.env.*
+data/
+
+# Local tooling
+.venv/
+.git/
+.claude/
+.pytest_cache/
+.ruff_cache/
+**/__pycache__/
+*.py[cod]
+tests/
+docs/
+scripts/
+
+# The React app is built inside the image (Dockerfile, web stage)
+web-ui/node_modules/
+src/jobagent/web/spa/
+design-previews/

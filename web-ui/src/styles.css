@@ -1,0 +1,226 @@
+/* Job Agent: a light theme plus four dark themes (docs/workflow/14-ui-redesign-plan.md §5).
+   Tokens adapted from DESIGN.md analyses in github.com/voltagent/awesome-design-md (inspiration only:
+   own name and logo). Fonts are served by the app itself (Fontsource, SIL OFL). */
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+@import "@fontsource-variable/newsreader";
+@import "@fontsource/instrument-serif";
+@import "@fontsource/dm-mono";
+
+@custom-variant dark (&:where([data-theme="graphite"], [data-theme="palette"], [data-theme="ember"], [data-theme="ink"]) *);
+
+/* ---------- themes ---------- */
+:root,
+[data-theme="light"] {
+  --bg: #fafafa; --surface: #ffffff; --surface2: #f2f2f2; --border: #ebebeb; --border2: #d4d4d4;
+  --text: #171717; --text2: #4d4d4d; --muted: #6b6b6b;
+  --accent: #0070f3; --accent-soft: #e9f2ff; --accent-text: #0761d1;
+  --btn-bg: #171717; --btn-fg: #ffffff; --btn-bg-h: #383838;
+  --btn2-bg: #ffffff; --btn2-fg: #171717; --btn2-border: #ebebeb; --btn2-h: #f2f2f2;
+  --side-bg: #fafafa; --side-fg: #4d4d4d; --side-muted: #6b6b6b; --side-active: #ebebeb; --side-border: #ebebeb;
+  --good: #16794a; --good-soft: #e6f6ee;
+  --warn: #ab570a; --warn-soft: #fff4dc;
+  --bad: #c50000; --bad-soft: #ffecec; --bad-solid: #ee0000;
+  --r-btn: 6px; --r-card: 12px; --r-pill: 64px; --r-input: 6px;
+  --font: "Geist Variable", Arial, sans-serif; --display: "Geist Variable", Arial, sans-serif;
+  --mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --h-w: 600; --h-track: -0.04em; --shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+  --focus: rgba(0, 112, 243, 0.45);
+  --logo-bg: #171717; --logo-fg: #ffffff;
+  --ease: cubic-bezier(0.2, 0, 0, 1); --dur: 180ms;
+  color-scheme: light;
+}
+[data-theme="graphite"] {
+  --bg: #0a0a0a; --surface: #0a0a0a; --surface2: #1a1a1a; --border: #2e2e2e; --border2: #454545;
+  --text: #ededed; --text2: #a1a1a1; --muted: #8f8f8f;
+  --accent: #52a8ff; --accent-soft: rgba(82, 168, 255, 0.14); --accent-text: #52a8ff;
+  --btn-bg: #ededed; --btn-fg: #0a0a0a; --btn-bg-h: #ffffff;
+  --btn2-bg: #0a0a0a; --btn2-fg: #ededed; --btn2-border: #2e2e2e; --btn2-h: #1a1a1a;
+  --side-bg: #000000; --side-fg: #a1a1a1; --side-muted: #8a8a8a; --side-active: #1a1a1a; --side-border: #1f1f1f;
+  --good: #4cc38a; --good-soft: rgba(76, 195, 138, 0.14);
+  --warn: #ffb224; --warn-soft: rgba(245, 166, 35, 0.14);
+  --bad: #ff6b6b; --bad-soft: rgba(255, 77, 77, 0.14); --bad-solid: #ff4d4d;
+  --shadow: none; --focus: rgba(82, 168, 255, 0.5);
+  --logo-bg: #ededed; --logo-fg: #0a0a0a;
+  color-scheme: dark;
+}
+[data-theme="palette"] {
+  --bg: #07080a; --surface: #0d0d0d; --surface2: #121212; --border: #242728; --border2: rgba(255, 255, 255, 0.16);
+  --text: #f4f4f6; --text2: #cdcdcd; --muted: #9c9c9d;
+  --accent: #f4f4f6; --accent-soft: #16181a; --accent-text: #f4f4f6;
+  --btn-bg: #ffffff; --btn-fg: #000000; --btn-bg-h: #e8e8e8;
+  --btn2-bg: #101111; --btn2-fg: #ffffff; --btn2-border: #242728; --btn2-h: #16181a;
+  --side-bg: #07080a; --side-fg: #cdcdcd; --side-muted: #8e8f90; --side-active: #121212; --side-border: #16181a;
+  --good: #59d499; --good-soft: rgba(89, 212, 153, 0.15);
+  --warn: #ffc533; --warn-soft: rgba(255, 197, 51, 0.15);
+  --bad: #ff6161; --bad-soft: rgba(255, 97, 97, 0.15); --bad-solid: #ff6161;
+  --r-btn: 8px; --r-card: 10px; --r-pill: 4px; --r-input: 8px;
+  --font: "Inter Variable", system-ui, sans-serif; --display: "Inter Variable", system-ui, sans-serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, monospace; --h-track: -0.01em;
+  --shadow: none; --focus: rgba(255, 255, 255, 0.35);
+  --logo-bg: linear-gradient(135deg, #ff5757, #a1131a); --logo-fg: #ffffff;
+  --ease: cubic-bezier(0.3, 0, 0, 1); --dur: 140ms;
+  color-scheme: dark;
+}
+[data-theme="ember"] {
+  --bg: #2b2622; --surface: #2b2622; --surface2: #383330; --border: #3f3a36; --border2: #4d4743;
+  --text: #f7f5f0; --text2: #dad2c1; --muted: #aea69c;
+  --accent: #dad2c1; --accent-soft: #383330; --accent-text: #f7f5f0;
+  --btn-bg: #f7f5f0; --btn-fg: #2b2622; --btn-bg-h: #ffffff;
+  --btn2-bg: #383330; --btn2-fg: #f7f5f0; --btn2-border: #3f3a36; --btn2-h: #423c38;
+  --side-bg: #25211e; --side-fg: #c9c0ad; --side-muted: #a39b90; --side-active: #383330; --side-border: #3f3a36;
+  --good: #b9d49a; --good-soft: rgba(168, 198, 134, 0.14);
+  --warn: #e8b673; --warn-soft: rgba(224, 164, 88, 0.14);
+  --bad: #ec9479; --bad-soft: rgba(224, 122, 95, 0.14); --bad-solid: #e07a5f;
+  --r-btn: 3px; --r-card: 6px; --r-pill: 3px; --r-input: 3px;
+  --font: "Inter Variable", system-ui, sans-serif; --display: "Instrument Serif", Georgia, serif;
+  --mono: "DM Mono", ui-monospace, monospace; --h-w: 400; --h-track: 0;
+  --shadow: none; --focus: rgba(218, 210, 193, 0.4);
+  --logo-bg: #f7f5f0; --logo-fg: #2b2622;
+  --ease: cubic-bezier(0.25, 0.1, 0.25, 1); --dur: 220ms;
+  color-scheme: dark;
+}
+[data-theme="ink"] {
+  --bg: #000000; --surface: #0a0a0c; --surface2: #101012; --border: rgba(255, 255, 255, 0.08); --border2: rgba(255, 255, 255, 0.14);
+  --text: #fcfdff; --text2: rgba(252, 253, 255, 0.86); --muted: #a1a4a5;
+  --accent: #3b9eff; --accent-soft: rgba(59, 158, 255, 0.12); --accent-text: #70b8ff;
+  --btn-bg: #fcfdff; --btn-fg: #000000; --btn-bg-h: #f1f7fe;
+  --btn2-bg: #101012; --btn2-fg: #fcfdff; --btn2-border: rgba(255, 255, 255, 0.14); --btn2-h: #17171a;
+  --side-bg: #000000; --side-fg: rgba(252, 253, 255, 0.7); --side-muted: #8a8f92; --side-active: #101012; --side-border: rgba(255, 255, 255, 0.06);
+  --good: #11ff99; --good-soft: rgba(17, 255, 153, 0.1);
+  --warn: #ffc53d; --warn-soft: rgba(255, 197, 61, 0.1);
+  --bad: #ff5c77; --bad-soft: rgba(255, 32, 71, 0.12); --bad-solid: #ff2047;
+  --r-btn: 8px; --r-card: 12px; --r-pill: 999px; --r-input: 8px;
+  --font: "Inter Variable", system-ui, sans-serif; --display: "Newsreader Variable", Georgia, serif; --h-w: 400; --h-track: -0.02em;
+  --shadow: none; --focus: rgba(59, 158, 255, 0.5);
+  --logo-bg: #fcfdff; --logo-fg: #000000;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1); --dur: 240ms;
+  color-scheme: dark;
+}
+
+/* Tailwind utilities read the theme: bg-surface, text-muted, border-border, rounded-card, font-display ... */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface2: var(--surface2);
+  --color-border: var(--border);
+  --color-border2: var(--border2);
+  --color-text: var(--text);
+  --color-text2: var(--text2);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-side: var(--side-bg);
+  --color-side-fg: var(--side-fg);
+  --color-side-muted: var(--side-muted);
+  --color-side-active: var(--side-active);
+  --color-side-border: var(--side-border);
+  --font-sans: var(--font);
+  --font-display: var(--display);
+  --font-mono: var(--mono);
+  --radius-btn: var(--r-btn);
+  --radius-card: var(--r-card);
+  --radius-pill: var(--r-pill);
+  --radius-input: var(--r-input);
+}
+
+/* ---------- base (layered, so Tailwind utilities still win) ---------- */
+@layer base {
+html, body { background: var(--bg); color: var(--text); }
+body { font: 400 14px/1.55 var(--font); -webkit-font-smoothing: antialiased; }
+a { color: var(--accent-text); }
+.h1 { font: var(--h-w) 28px/1.2 var(--display); letter-spacing: var(--h-track); }
+.h2 { font: var(--h-w) 18px/1.3 var(--display); letter-spacing: calc(var(--h-track) / 3); }
+[data-theme="ember"] .h1, [data-theme="ember"] .h2 { font-style: italic; }
+[data-theme="ember"] .h1 { font-size: 34px; }
+[data-theme="ink"] .h1 { font-size: 34px; }
+.num { font-variant-numeric: tabular-nums; }
+[data-theme="ember"] .num, [data-theme="palette"] .num { font-family: var(--mono); }
+::selection { background: var(--accent-soft); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Form controls, used through components/ui.tsx */
+.field {
+  height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--r-input);
+  background: var(--surface); color: var(--text); font: inherit; min-width: 0;
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+textarea.field { height: auto; padding: 8px 12px; line-height: 1.5; width: 100%; }
+.field:focus { outline: none; border-color: var(--border2); box-shadow: 0 0 0 3px var(--accent-soft); }
+input[type="checkbox"] { accent-color: var(--accent); }
+
+/* The run log */
+.log {
+  font: 12px/1.55 var(--mono); background: var(--surface2); border: 1px solid var(--border); border-radius: var(--r-card);
+  padding: 10px 12px; max-height: 320px; overflow: auto; white-space: pre-wrap; word-break: break-word; margin: 0;
+}
+
+/* Reports Markdown (escaped server-side) */
+.prose-report h2 { font: var(--h-w) 18px/1.3 var(--display); margin: 18px 0 8px; }
+.prose-report h3, .prose-report h4 { font-weight: 600; margin: 14px 0 6px; }
+.prose-report ul { padding-left: 20px; list-style: disc; }
+.prose-report p { margin: 6px 0; }
+.prose-report code { font-family: var(--mono); font-size: 12.5px; background: var(--surface2); padding: 1px 5px; border-radius: 4px; }
+
+/* Editorial black: soft blue glow at the top; Command palette: keycaps */
+[data-theme="ink"] main::before {
+  content: ""; position: fixed; inset: 0 0 auto 232px; height: 280px; pointer-events: none; z-index: 0;
+  background: radial-gradient(60% 100% at 50% 0%, rgba(59, 158, 255, 0.12), transparent 70%);
+}
+kbd {
+  font: 500 11px/1 var(--mono); padding: 3px 5px; border-radius: 4px; border: 1px solid var(--border2);
+  background: var(--surface2); color: var(--text2);
+}
+
+}
+
+/* Skeleton shimmer */
+.skeleton { position: relative; overflow: hidden; background: var(--surface2); border-radius: 6px; }
+.skeleton::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--text) 6%, transparent), transparent);
+  animation: shimmer 1.3s infinite;
+}
+@keyframes shimmer { to { transform: translateX(100%); } }
+
+/* Live dot */
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); position: relative; display: inline-block; }
+.live-dot::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--good); animation: ping 1.6s var(--ease) infinite;
+}
+@keyframes ping { 75%, 100% { transform: scale(2.4); opacity: 0; } }
+
+/* Motion setting: Off stops everything; Reduced keeps quick fades only (Motion handles its own via MotionConfig) */
+[data-motion="off"] *, [data-motion="off"] *::before, [data-motion="off"] *::after {
+  animation: none !important; transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after, .live-dot::after { animation: none; }
+}
+[data-motion="reduced"] .skeleton::after, [data-motion="reduced"] .live-dot::after { animation: none; }
+
+/* Theme switch: cross-fade (View Transitions) */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 220ms; }
+
+/* Sonner toasts take the theme */
+[data-sonner-toaster] {
+  --normal-bg: var(--surface); --normal-text: var(--text); --normal-border: var(--border2);
+  --success-bg: var(--surface); --success-text: var(--text); --success-border: var(--border2);
+  --error-bg: var(--surface); --error-text: var(--text); --error-border: var(--border2);
+  --warning-bg: var(--surface); --warning-text: var(--text); --warning-border: var(--border2);
+  font-family: var(--font);
+}
+[data-sonner-toast] { border-radius: var(--r-card) !important; }
+
+/* Pinned page header: a hairline appears once content scrolls under it. */
+#scroller[data-scrolled] .page-top { border-bottom-color: var(--border); }

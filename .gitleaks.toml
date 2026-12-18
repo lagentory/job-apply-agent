@@ -1,0 +1,7 @@
+# Secret scan settings (gitleaks, run in CI). The default rules, plus an allowlist for the made-up keys in tests.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Made-up API keys used by tests (never real)"
+regexes = ['''sk-(secret|page)-[A-Za-z0-9]+''']
