@@ -15,7 +15,11 @@ name: lagentory
 
 services:
   agent:
-    build: .
+    build:
+      context: .
+      args:
+        # Optional parts in the image; JOBAGENT_EXTRAS in .env changes them.
+        EXTRAS: ${JOBAGENT_EXTRAS:---extra ui --extra otel --extra embeddings}
     image: jobagent:local
     container_name: job-apply-agent
     command: ["jobagent", "ui", "--host", "0.0.0.0", "--port", "8765"]

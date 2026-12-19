@@ -125,6 +125,9 @@ def setup(
             from opentelemetry.sdk.resources import Resource
             from opentelemetry.sdk.trace import TracerProvider
             from opentelemetry.sdk.trace.export import BatchSpanProcessor, SimpleSpanProcessor
+
+            if not injected:  # the SDK alone can come with other packages; the exporters only with `otel`
+                import opentelemetry.exporter.otlp.proto.http  # noqa: F401
         except ImportError:
             log.warning("JOBAGENT_OTEL=on but OpenTelemetry is not installed: uv sync --extra otel")
             return False

@@ -7,7 +7,7 @@ changing dependencies.
 Notes: `fpdf2` is LGPL-3.0, used unmodified as a library. The web app's fonts (Geist, Geist Mono) are under
 the SIL Open Font License 1.1.
 
-## Python (106 packages, runtime with the `ui` and `embeddings` extras)
+## Python (95 packages, runtime with the `ui` and `embeddings` extras)
 
 | Package | Version | License |
 |---|---|---|
@@ -17,7 +17,7 @@ the SIL Open Font License 1.1.
 | [annotated-types](https://github.com/annotated-types/annotated-types) | 0.8.0 | MIT |
 | [anyio](https://github.com/agronholm/anyio) | 4.16.0 | MIT |
 | [attrs](https://github.com/python-attrs/attrs) | 26.1.0 | MIT |
-| [cachetools](https://github.com/tkem/cachetools/) | 8.0.5 | MIT |
+| [cachetools](https://github.com/tkem/cachetools/) | 7.3.6 | MIT |
 | [certifi](https://github.com/certifi/python-certifi) | 2026.11.20 | MPL-2.0 |
 | charset-normalizer | 3.5.3 | MIT |
 | [click](https://github.com/pallets/click/) | 8.5.1 | BSD-3-Clause |
@@ -27,8 +27,9 @@ the SIL Open Font License 1.1.
 | [diskcache](https://github.com/grantjenks/python-diskcache) | 5.6.3 | Apache 2.0 |
 | [distro](https://github.com/python-distro/distro) | 1.9.0 | Apache License, Version 2.0 |
 | [dspy](https://github.com/stanfordnlp/dspy) | 3.5.0 | MIT License |
-| [fastapi](https://github.com/fastapi/fastapi) | 0.165.2 | MIT |
+| [fastapi](https://github.com/fastapi/fastapi) | 0.168.3 | MIT |
 | [filelock](https://github.com/tox-dev/filelock) | 4.3.3 | MIT |
+| [flatbuffers](https://github.com/google/flatbuffers) | 26.12.11 | Apache 2.0 |
 | [fonttools](http://github.com/fonttools/fonttools) | 4.69.1 | MIT |
 | [fpdf2](https://py-pdf.github.io/fpdf2/) | 2.9.0 | LGPL-3.0-only |
 | [fsspec](https://github.com/fsspec/filesystem_spec) | 2026.9.0 | BSD-3-Clause |
@@ -43,77 +44,65 @@ the SIL Open Font License 1.1.
 | [huggingface_hub](https://github.com/huggingface/huggingface_hub) | 2.6.0 | Apache-2.0 |
 | [idna](https://github.com/kjd/idna) | 3.21 | BSD-3-Clause |
 | [Jinja2](https://github.com/pallets/jinja/) | 3.1.6 | BSD License |
-| [joblib](https://joblib.readthedocs.io) | 1.6.0 | BSD-3-Clause |
 | [json_repair](https://github.com/mangiucugna/json_repair/) | 0.64.10 | MIT |
 | [jsonpatch](https://github.com/stefankoegl/python-json-patch.git) | 1.48 | BSD-3-Clause |
 | [jsonpointer](https://github.com/stefankoegl/python-json-pointer) | 3.12 | BSD-3-Clause |
 | [jsonschema](https://github.com/python-jsonschema/jsonschema) | 4.26.0 | MIT |
 | [jsonschema-specifications](https://github.com/python-jsonschema/jsonschema-specifications) | 2025.9.1 | MIT |
-| [kernels](https://github.com/huggingface/kernels) | 0.19.1 | Apache-2.0 |
 | [langchain-core](https://docs.langchain.com/) | 1.9.2 | MIT |
 | [langchain-protocol](https://github.com/langchain-ai/agent-protocol/tree/main/streaming) | 0.0.22 | MIT |
-| [langgraph](https://docs.langchain.com/oss/python/langgraph/overview) | 1.2.25 | MIT |
-| [langgraph-checkpoint](https://github.com/langchain-ai/langgraph/tree/main/libs/checkpoint) | 4.3.2 | MIT |
-| [langgraph-checkpoint-sqlite](https://github.com/langchain-ai/langgraph/tree/main/libs/checkpoint-sqlite) | 3.1.3 | MIT |
-| [langgraph-prebuilt](https://github.com/langchain-ai/langgraph/tree/main/libs/prebuilt) | 1.1.3 | MIT |
-| [langgraph-sdk](https://github.com/langchain-ai/langgraph/tree/main/libs/sdk-py) | 0.4.14 | MIT |
+| [langgraph](https://docs.langchain.com/oss/python/langgraph/overview) | 1.3.5 | MIT |
+| [langgraph-checkpoint](https://github.com/langchain-ai/langgraph/tree/main/libs/checkpoint) | 4.4.1 | MIT |
+| [langgraph-checkpoint-sqlite](https://github.com/langchain-ai/langgraph/tree/main/libs/checkpoint-sqlite) | 3.2.0 | MIT |
+| [langgraph-prebuilt](https://github.com/langchain-ai/langgraph/tree/main/libs/prebuilt) | 1.2.0 | MIT |
+| [langgraph-sdk](https://github.com/langchain-ai/langgraph/tree/main/libs/sdk-py) | 0.4.17 | MIT |
 | [langsmith](https://github.com/langchain-ai/langsmith-python) | 0.16.9 | MIT |
 | [lxml](https://github.com/lxml/lxml) | 6.2.1 | BSD-3-Clause |
 | [Mako](https://www.makotemplates.org/) | 1.4.3 | MIT |
 | [markdown-it-py](https://github.com/executablebooks/markdown-it-py) | 4.3.0 | MIT License |
 | [MarkupSafe](https://github.com/pallets/markupsafe/) | 3.0.4 | BSD-3-Clause |
 | [mdurl](https://github.com/executablebooks/mdurl) | 0.1.2 | MIT License |
-| [mpmath](https://github.com/fredrik-johansson/mpmath) | 1.3.0 | BSD |
-| [narwhals](https://github.com/narwhals-dev/narwhals) | 2.30.0 | MIT |
-| [networkx](https://networkx.org/) | 3.7 | BSD-3-Clause |
+| [meteorjson](https://github.com/trailofbits/meteorjson) | 3.13.0 | MPL-2.0 AND (Apache-2.0 OR MIT) |
 | [numpy](https://numpy.org) | 2.5.5 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 |
+| [onnxruntime](https://onnxruntime.ai) | 1.32.0 | MIT License |
 | [opentelemetry-api](https://github.com/open-telemetry/opentelemetry-python/tree/main/opentelemetry-api) | 1.46.1 | Apache-2.0 |
 | [optuna](https://optuna.org/) | 5.1.0 | MIT License |
 | [orjson](https://github.com/ijl/orjson) | 3.13.0 | MPL-2.0 AND (Apache-2.0 OR MIT) |
 | [ormsgpack](https://github.com/ormsgpack/ormsgpack) | 1.13.1 | Apache-2.0 OR MIT |
 | [packaging](https://github.com/pypa/packaging) | 26.4 | Apache-2.0 OR BSD-2-Clause |
 | [pillow](https://python-pillow.org) | 13.0.0 | MIT-CMU |
-| [playwright](https://github.com/Microsoft/playwright-python) | 1.65.3 | Apache-2.0 |
+| [playwright](https://github.com/Microsoft/playwright-python) | 1.66.1 | Apache-2.0 |
+| [protobuf](https://developers.google.com/protocol-buffers/) | 7.36.2 | 3-Clause BSD License |
 | [pydantic](https://github.com/pydantic/pydantic) | 2.14.4 | MIT |
 | [pydantic-settings](https://github.com/pydantic/pydantic-settings) | 2.16.4 | MIT |
 | [pydantic_core](https://github.com/pydantic) | 2.50.5 | MIT |
 | [Pygments](https://pygments.org) | 2.21.0 | BSD-2-Clause |
-| [pypdf](https://github.com/py-pdf/pypdf) | 7.3.0 | BSD-3-Clause |
+| [pypdf](https://github.com/py-pdf/pypdf) | 7.4.1 | BSD-3-Clause |
 | [python-docx](https://github.com/python-openxml/python-docx) | 1.2.0 | MIT |
 | [python-dotenv](https://github.com/theskumar/python-dotenv) | 1.2.4 | BSD-3-Clause |
 | [python-multipart](https://github.com/Kludex/python-multipart) | 0.0.34 | Apache-2.0 |
-| [PyYAML](https://github.com/yaml/pyyaml) | 6.0.4 | MIT |
+| [PyYAML](https://github.com/yaml/pyyaml) | 6.0.5 | MIT |
 | [referencing](https://github.com/python-jsonschema/referencing) | 0.37.0 | MIT |
 | [regex](https://github.com/mrabarnett/mrab-regex) | 2026.12.6 | Apache-2.0 AND CNRI-Python |
 | [requests](https://github.com/psf/requests) | 2.34.2 | Apache-2.0 |
 | [requests-toolbelt](https://github.com/requests/toolbelt) | 1.0.0 | Apache 2.0 |
 | [rich](https://github.com/Textualize/rich) | 15.0.0 | MIT |
 | [rpds-py](https://github.com/crate-py/rpds) | 2026.9.1 | MIT |
-| [safetensors](https://github.com/huggingface/safetensors) | 0.8.0 | Apache Software License |
-| [scikit-learn](https://scikit-learn.org) | 1.9.1 | BSD-3-Clause |
-| [scipy](https://scipy.org/) | 1.18.1 | BSD License |
-| [sentence-transformers](https://www.SBERT.net) | 6.3.0 | Apache-2.0 |
-| [setuptools](https://github.com/pypa/setuptools) | 84.2.1 | MIT |
 | [shellingham](https://github.com/sarugaku/shellingham) | 1.5.4 | ISC License |
 | [sniffio](https://github.com/python-trio/sniffio) | 1.3.1 | MIT OR Apache-2.0 |
 | [SQLAlchemy](https://www.sqlalchemy.org) | 2.1.10 | MIT |
 | [sqlite-vec](https://TODO.com) | 0.1.9 | MIT License, Apache License, Version 2.0 |
 | [starlette](https://github.com/Kludex/starlette) | 1.10.0 | BSD-3-Clause |
-| [sympy](https://github.com/sympy/sympy) | 1.14.0 | BSD |
 | [tenacity](https://github.com/jd/tenacity) | 9.2.1 | Apache-2.0 |
-| [threadpoolctl](https://github.com/joblib/threadpoolctl) | 3.8.0 | BSD-3-Clause |
 | [tokenizers](https://github.com/huggingface/tokenizers) | 0.23.3 | Apache Software License |
-| [tomlkit](https://github.com/python-poetry/tomlkit) | 0.15.3 | MIT |
-| [torch](https://pytorch.org) | 2.15.0 | Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND ISC AND MIT AND Zlib |
 | [tqdm](https://tqdm.github.io) | 4.70.1 | MPL-2.0 AND MIT |
-| [transformers](https://github.com/huggingface/transformers) | 5.26.0 | Apache 2.0 License |
 | [truststore](https://github.com/sethmlarson/truststore) | 0.10.5 | MIT |
 | [typer](https://github.com/fastapi/typer) | 0.29.3 | MIT |
 | [typing-inspection](https://github.com/pydantic/typing-inspection) | 0.4.5 | MIT |
 | [typing_extensions](https://github.com/python/typing_extensions) | 4.16.0 | PSF-2.0 |
 | urllib3 | 2.8.0 | MIT |
 | [uuid_utils](https://github.com/aminalaee/uuid-utils) | 0.20.0 | BSD-3-Clause |
-| [uvicorn](https://uvicorn.dev/) | 0.56.0 | BSD-3-Clause |
+| [uvicorn](https://uvicorn.dev/) | 0.58.0 | BSD-3-Clause |
 | [websockets](https://github.com/python-websockets/websockets) | 17.4 | BSD-3-Clause |
 | [xxhash](https://github.com/ifduyue/python-xxhash) | 4.1.0 | BSD-2-Clause |
 | [zstandard](https://github.com/indygreg/python-zstandard) | 0.26.0 | BSD-3-Clause |
@@ -183,14 +172,14 @@ the SIL Open Font License 1.1.
 | detect-node-es | 1.1.0 | MIT |
 | es-toolkit | 1.54.0 | MIT |
 | eventemitter3 | 5.0.4 | MIT |
-| framer-motion | 15.0.2 | MIT |
+| framer-motion | 15.0.3 | MIT |
 | get-nonce | 1.0.1 | MIT |
 | immer | 11.2.14 | MIT |
 | internmap | 2.0.3 | ISC |
 | isbot | 5.2.5 | Unlicense |
-| lucide-react | 1.91.0 | ISC |
-| motion | 15.0.2 | MIT |
-| motion-dom | 15.0.2 | MIT |
+| lucide-react | 1.94.0 | ISC |
+| motion | 15.0.3 | MIT |
+| motion-dom | 15.0.3 | MIT |
 | motion-utils | 15.0.0 | MIT |
 | react | 19.3.1 | MIT |
 | react-dom | 19.3.1 | MIT |

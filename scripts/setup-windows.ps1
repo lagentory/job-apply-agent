@@ -1,10 +1,13 @@
 <#
 .SYNOPSIS
-  Quick start on Windows in one go (README "3. Install and run"): Job Agent Chrome, build, create your user, start the
-  container, check it can reach Chrome, and open the web app. Safe to run again: it keeps your data and user.
+  Install and start Job Apply Agent on Windows, without Docker: Python packages (uv fetches Python itself), the web
+  app, Job Agent Chrome, your user, a Chrome check, then the agent and the web app at http://localhost:8765.
+  Safe to run again: it keeps your data and user. Needs Google Chrome and Node.js 20.19 or later.
+  To start the agent again later: scripts\start-windows.ps1. To install with Docker instead:
+  scripts\docker-setup-windows.ps1 (use one or the other, not both at once).
 
 .PARAMETER SkipChrome Don't (re)create or start Job Agent Chrome.
-.PARAMETER NoOpen     Don't open the web app in your browser at the end.
+.PARAMETER NoStart    Install only; don't start the agent at the end.
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File scripts\setup-windows.ps1
@@ -12,31 +15,61 @@
 [CmdletBinding()]
 param(
     [switch]$SkipChrome,
-    [switch]$NoOpen
+    [switch]$NoStart
 )
 
-# Native commands (docker) report failure through $LASTEXITCODE; 'Stop' would turn their progress output on stderr
+# Native commands (uv, npm) report failure through $LASTEXITCODE; 'Stop' would turn their progress output on stderr
 # into errors in Windows PowerShell 5.1.
 $ErrorActionPreference = 'Continue'
 Set-Location (Split-Path -Parent $PSScriptRoot)
 $UserId = if ($env:JOBAGENT_USER) { $env:JOBAGENT_USER } else { 'default' }
-$Url = 'http://localhost:8765'
+$UvVersion = '0.13.13'
 
 function Write-Step([string]$Text) { Write-Host ''; Write-Host "==> $Text" -ForegroundColor Cyan }
 function Stop-Setup([string]$Text) { Write-Host $Text -ForegroundColor Red; exit 1 }
 
-Write-Step 'Checking Docker'
-if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
-    Stop-Setup ("Docker isn't installed. Install Rancher Desktop (https://rancherdesktop.io/) or Docker Desktop, " +
-                'start it, and run this again.')
+Write-Step 'Checking what this needs'
+# Something already answering on 8765 (the agent from an earlier run, or the Docker container) shares data\:
+# two copies must never run at once.
+try {
+    Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 'http://127.0.0.1:8765/api/session' | Out-Null
+    Stop-Setup ('The agent is already running on http://localhost:8765 (an earlier start, or the Docker container). ' +
+                'Stop it first: close its window, or run: docker compose stop')
+} catch { }
+$node = Get-Command node -ErrorAction SilentlyContinue
+$nodeOk = $false
+if ($node) {
+    $v = ((& node --version) -replace '^v', '').Split('.')
+    $nodeOk = ([int]$v[0] -gt 20) -or ([int]$v[0] -eq 20 -and [int]$v[1] -ge 19)
 }
-docker info *> $null
-if ($LASTEXITCODE -ne 0) {
-    Stop-Setup 'Docker is installed but not running. Start Rancher Desktop or Docker Desktop, wait until it is ready, and run this again.'
+if (-not $nodeOk) {
+    Stop-Setup ('Node.js 20.19 or later is needed to build the web app. Install the LTS version from ' +
+                'https://nodejs.org (or run: winget install OpenJS.NodeJS.LTS), open a new PowerShell, and run this again.')
 }
-docker compose version *> $null
-if ($LASTEXITCODE -ne 0) { Stop-Setup 'This needs Docker Compose v2 (docker compose).' }
-Write-Host 'Docker is running.'
+Write-Host "Node.js $(& node --version) found."
+
+$uv = Get-Command uv -ErrorAction SilentlyContinue
+if ($uv) { $uv = $uv.Source }
+elseif (Test-Path "$env:USERPROFILE\.local\bin\uv.exe") { $uv = "$env:USERPROFILE\.local\bin\uv.exe" }
+else {
+    Write-Step "Installing uv $UvVersion (Python's package manager, into your user folder; no admin rights)"
+    & powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://astral.sh/uv/$UvVersion/install.ps1 | iex"
+    $uv = "$env:USERPROFILE\.local\bin\uv.exe"
+    if (-not (Test-Path $uv)) { Stop-Setup 'Could not install uv (see above). See https://docs.astral.sh/uv/ to install it by hand.' }
+}
+Write-Host "uv found: $uv"
+
+Write-Step 'Installing the Python packages (the first time downloads Python and about 300 MB; a few minutes)'
+& $uv sync --frozen --extra ui --extra otel --extra embeddings
+if ($LASTEXITCODE -ne 0) { Stop-Setup 'Installing the Python packages failed (see above).' }
+
+Write-Step 'Building the web app'
+Push-Location web-ui
+& npm.cmd ci --no-audit --no-fund
+if ($LASTEXITCODE -eq 0) { & npm.cmd run build }
+$built = $LASTEXITCODE
+Pop-Location
+if ($built -ne 0) { Stop-Setup 'Building the web app failed (see above).' }
 
 if (-not $SkipChrome) {
     Write-Step 'Job Agent Chrome'
@@ -45,48 +78,34 @@ if (-not $SkipChrome) {
 }
 
 Write-Step 'Your data folder'
-# Create data\ here before Docker starts: a folder Docker creates for the mount belongs to root inside the
-# container, and the app (which runs as its own user) can't write to it. An empty one Docker already made is
-# replaced; a folder with anything in it is never touched.
-if ((Test-Path 'data') -and -not (Get-ChildItem -Force 'data' | Select-Object -First 1)) { Remove-Item 'data' }
 New-Item -ItemType Directory -Force 'data' | Out-Null
 Write-Host "Data is kept in $(Join-Path (Get-Location) 'data')"
 
-Write-Step 'Building the image (the first build downloads about 1 GB and takes a few minutes)'
-docker compose build
-if ($LASTEXITCODE -ne 0) { Stop-Setup 'The build failed (see above).' }
-
+$jobagent = Join-Path (Get-Location) '.venv\Scripts\jobagent.exe'
+if (-not $env:JOBAGENT_CDP_URL) { $env:JOBAGENT_CDP_URL = 'http://127.0.0.1:9222' }
+if (-not $env:HF_HOME) { $env:HF_HOME = Join-Path (Get-Location) 'data\cache\huggingface' }
 if (-not (Test-Path (Join-Path 'data\users' (Join-Path $UserId 'preferences.yaml')))) {
     Write-Step "Creating your user ($UserId)"
-    docker compose run --rm agent jobagent init
+    & $jobagent init
     if ($LASTEXITCODE -ne 0) { Stop-Setup 'Could not create your user (see above).' }
 } else {
     Write-Step "Your user ($UserId) already exists: kept as it is"
 }
 
-Write-Step 'Starting the container'
-docker compose up -d
-if ($LASTEXITCODE -ne 0) { Stop-Setup 'Could not start the container (see above).' }
-$status = ''
-foreach ($i in 1..45) {
-    $status = (docker inspect --format '{{.State.Health.Status}}' job-apply-agent 2> $null | Out-String).Trim()
-    if ($status -eq 'healthy') { break }
-    Start-Sleep -Seconds 2
-}
-if ($status -ne 'healthy') { Stop-Setup "The container isn't healthy yet ($status). See: docker compose logs agent" }
-Write-Host 'The web app is up.'
-
-Write-Step 'Checking the container can reach Job Agent Chrome'
-docker compose exec -T agent jobagent browser check
+Write-Step 'Checking the agent can reach Job Agent Chrome'
+& $jobagent browser check
 if ($LASTEXITCODE -ne 0) {
-    Write-Host 'Not reachable yet: open "Job Agent Chrome" from the desktop, then run:' -ForegroundColor Yellow
-    Write-Host '  docker compose exec agent jobagent browser check' -ForegroundColor Yellow
+    Write-Host 'Not reachable yet: open "Job Agent Chrome" from the desktop. The agent waits for it.' -ForegroundColor Yellow
 }
 
-Write-Step 'Done'
-Write-Host "Open $Url, then:"
+Write-Step 'Installed'
+Write-Host 'Next, in the web app (http://localhost:8765):'
 Write-Host '  1. Settings > Models and keys: choose your models, paste an API key, Test, then Save changes.'
 Write-Host '  2. Profile > Resume: add your resume and approve the profile.'
 Write-Host '  3. Profile > Job targets: add the titles and places you want.'
 Write-Host '  4. Settings: check the daily limits.'
-if (-not $NoOpen) { Start-Process $Url }
+Write-Host 'To start the agent again later (after closing it or restarting your PC):'
+Write-Host '  powershell -ExecutionPolicy Bypass -File scripts\start-windows.ps1'
+if (-not $NoStart) {
+    & (Join-Path $PSScriptRoot 'start-windows.ps1')
+}

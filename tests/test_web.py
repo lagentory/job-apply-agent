@@ -102,6 +102,29 @@ def test_other_users_records_and_files_are_not_served(two_users):
     assert client.get("/files", params={"path": str(alice.paths.root / ".." / "bob" / "x.png")}).status_code == 404
 
 
+def test_paths_are_checked_against_the_folder_before_the_file_system(tmp_path):
+    from jobagent.web import queries
+
+    base = tmp_path / "base"
+    (base / "sub").mkdir(parents=True)
+    (base / "sub" / "a.png").write_text("x")
+    (tmp_path / "outside.png").write_text("x")
+    assert queries.inside(base, "sub/a.png") == (base / "sub" / "a.png").resolve()
+    assert queries.inside(base, str(base / "sub" / "a.png")) is not None  # absolute, but inside
+    for raw in ("../outside.png", str(tmp_path / "outside.png"), "sub/../../outside.png", str(tmp_path / "base2")):
+        assert queries.inside(base, raw) is None, raw
+    assert queries.inside(base, "../not-there.png") is None  # decided from the path alone, file or not
+
+
+def test_messages_never_carry_keys():
+    from jobagent.web.api import done
+
+    fake_key = "sk" + "-ant-api03-" + "x" * 20  # built here so secret scanners don't take it for a real key
+    msg = done(f"Provider: bad x-api-key {fake_key} (Bearer abcdefghij0123456789)", "bad")
+    assert fake_key not in msg["message"] and "abcdefghij0123456789" not in msg["message"]
+    assert done("Not saved: hours must be HH:MM-HH:MM", "bad")["message"] == "Not saved: hours must be HH:MM-HH:MM"
+
+
 def test_report_markdown_is_escaped():
     out = markdown_lite("# T\n\n- <b>x</b> **bold** `code`\n  https://a.example/x\n")
     assert "<h2>T</h2>" in out and "&lt;b&gt;" in out and "<strong>bold</strong>" in out

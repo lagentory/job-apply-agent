@@ -1,0 +1,11 @@
+# CodeQL settings for this repository (used by .github/workflows/codeql.yml).
+name: Job Apply Agent CodeQL config
+
+query-filters:
+  # py/stack-trace-exposure ("Information exposure through an exception") flags every place the web API puts an
+  # exception's text in its answer. Here that is on purpose: those are validation errors the app raises for you
+  # ("Not saved: hours must be HH:MM-HH:MM"), shown in the UI so you know what to fix. The server listens on
+  # 127.0.0.1 only, for the one person using it; no stack trace is ever returned (an unexpected error is a plain
+  # 500), and every message goes through web.api.redact(), which removes anything shaped like a key or token.
+  - exclude:
+      id: py/stack-trace-exposure

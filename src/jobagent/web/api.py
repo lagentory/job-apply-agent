@@ -8,6 +8,7 @@ itself: approving starts the same `submit-approved` command, which sends only wh
 
 from __future__ import annotations
 
+import re
 import secrets
 from collections.abc import Callable
 from contextlib import AbstractContextManager
@@ -39,9 +40,25 @@ def _plain(x: Any) -> Any:
     return jsonable_encoder(x)
 
 
+# Anything shaped like an API key or token: provider keys (sk-..., AIza...), GitHub and Hugging Face tokens,
+# Telegram bot tokens and bearer headers. Error texts from model providers can echo part of a key.
+_SECRET = re.compile(
+    r"\b(?:sk-[A-Za-z0-9_-]{12,}|AIza[0-9A-Za-z_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|hf_[A-Za-z0-9]{20,}"
+    r"|\d{6,}:[A-Za-z0-9_-]{30,})|(?i:bearer\s+)[A-Za-z0-9._~+/=-]{16,}"
+)
+
+
+def redact(text: str) -> str:
+    """`text` with anything that looks like a key or token replaced, for every message the web app returns."""
+    return _SECRET.sub("[hidden]", text)
+
+
 def done(message: str, kind: str = "good", **extra: Any) -> dict[str, Any]:
-    """The answer to every action: ok, a kind for the toast (good / warn / bad) and a message."""
-    return {"ok": kind != "bad", "kind": kind, "message": message, **extra}
+    """The answer to every action: ok, a kind for the toast (good / warn / bad) and a message.
+
+    The message is shown to you as is, so it can be a validation error the app raised for you to act on
+    (never a stack trace: unexpected errors are a plain 500). Keys and tokens are removed first."""
+    return {"ok": kind != "bad", "kind": kind, "message": redact(str(message)), **extra}
 
 
 SENDING = {
@@ -795,7 +812,7 @@ def build_api(
         try:
             out = compare(plain_ctx())
         except ValueError as exc:
-            return {"ready": False, "items": [], "error": str(exc)}
+            return {"ready": False, "items": [], "error": redact(str(exc))}
         cur = runner.current
         out["running"] = cur.kind if cur and cur.kind in ("linkedin_sync", "linkedin_fill") else None
         return out

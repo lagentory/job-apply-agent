@@ -9,9 +9,10 @@ otherwise.
 1. [First-time setup](#first-time-setup): models and API key, your profile, job targets, limits
 2. [Daily use](#daily-use-web-ui): the tabs of the web app
 3. [Settings reference](#key-settings-dataconfigsettingstoml)
-4. [Commands](#commands): the command line inside the container
-5. [When something needs you](#when-something-needs-you)
-6. [Uninstall](#uninstall)
+4. [Commands](#commands): the command line
+6. [When something needs you](#when-something-needs-you)
+7. [Running with Docker](#running-with-docker-optional) (optional)
+8. [Uninstall](#uninstall)
 
 ## First-time setup
 
@@ -35,9 +36,8 @@ that needs a model.
 3. Click **Approve profile**. Optionally **Render resume (DOCX and PDF)** to get the resume the agent sends.
 4. Optional: **My LinkedIn profile** compares it with your LinkedIn profile, item by item.
 
-Command-line alternative: copy the file to `data\users\default\resumes\`, then
-`docker compose exec -it agent jobagent profile import-resume /app/data/users/default/resumes/<file>` and
-`docker compose exec -it agent jobagent profile approve`.
+Command-line alternative ([Commands](#commands)): `jobagent profile import-resume <file>`, then
+`jobagent profile approve`.
 
 ### 3. What to search for (Profile → Job targets)
 
@@ -70,13 +70,13 @@ asks something your profile and earlier answers don't cover, and sends what you 
 
 - Settings you change on the page are saved in `data\users\default\settings.toml`. To edit the app-wide defaults
   by hand instead: `mkdir data\config`, copy `src\jobagent\defaults\settings.example.toml` to
-  `data\config\settings.toml`, edit it, then `docker compose restart`.
-- Commands run inside the container: `docker compose exec -T agent jobagent ...` (list below). Don't write
-  `data\app.db` from the host while the container runs.
-- Updating: `git pull`, `docker compose build`, `docker compose up -d`. Your `data\` folder is kept.
-- Tested on Windows 11 with Rancher Desktop (`scripts/setup-windows.ps1` for the quick start). The Mac scripts
-  (`scripts/setup-mac.sh`, `scripts/install-chrome-launcher.sh`) follow the same steps with Docker Desktop or
-  Rancher Desktop for Mac.
+  `data\config\settings.toml`, edit it, then restart the agent (close its window and run the start script; with
+  Docker: `docker compose restart`).
+- The default install (`scripts/setup-windows.ps1` or `scripts/setup-mac.sh`) puts everything in the project
+  folder (`.venv`, `data`) and starts the agent; `scripts/start-windows.ps1` or `scripts/start-mac.sh` start it
+  again later.
+- Updating: stop the agent, `git pull`, then run the setup script again. Your `data\` folder is kept.
+- Run the agent one way only, from its start script or from Docker, never both at once: they share `data`.
 
 ## Daily use (web UI)
 
@@ -118,7 +118,14 @@ resume profile stays in `data/users/<id>/`, which is never committed.
 
 ## Commands
 
-Run inside the container as `docker compose exec -T agent jobagent ...`. `--user ID` picks a user (default `default`).
+Run them in the project folder, as `jobagent ...` with the folder's own copy:
+
+- Windows: `.venv\Scripts\jobagent.exe ...` (for `browser` commands, first `$env:JOBAGENT_CDP_URL = 'http://127.0.0.1:9222'`)
+- Mac: `.venv/bin/jobagent ...` (for `browser` commands, first `export JOBAGENT_CDP_URL=http://127.0.0.1:9222`)
+- Docker: `docker compose exec -T agent jobagent ...`
+
+`--user ID` picks a user (default `default`). Commands that change data can run while the agent runs, but never
+write `data\app.db` with other tools while it runs.
 
 | Area | Commands |
 |---|---|
@@ -138,6 +145,7 @@ Every model call is logged with tokens and cost, never prompt text. Optional Gra
 `otel` extra, set `JOBAGENT_OTEL=on` and `OTEL_*` in `.env`, and import
 `observability/grafana/jobagent-cost-tokens.json`.
 
+
 ## When something needs you
 
 The agent works on its own until it needs you. The **Agent** panel on **Today** says what it waits for:
@@ -153,18 +161,64 @@ The agent works on its own until it needs you. The **Agent** panel on **Today** 
 | **Outside hours** | Outside the agent's working hours (09:00–21:00 by default) | Nothing, or change **Working hours** in Settings → Agent. |
 | **Paused** | You paused it | Click **Resume**. |
 
-Nothing happened today? Your computer was off or asleep, or Docker wasn't running. Start Docker
-(`docker compose up -d` in the project folder); the agent picks up where it stopped, or use **Run daily now** on
-Today.
+Nothing happened today? Your computer was off or asleep, or the agent wasn't running. Start it again (the start
+script, or `docker compose up -d` with Docker); it picks up where it stopped, or use **Run daily now** on Today.
 
 **What the agent never does:** type your LinkedIn password or solve a CAPTCHA; make up experience or answers (it
 asks you); send more than your daily limit or spend more than your budget; send an application that needs a look
 without your approval; put the web app or its control of Job Agent Chrome on the internet (both are reachable
 only from your own computer); or touch your everyday Chrome.
 
+## Running with Docker (optional)
+
+Instead of the default install, the agent can run in a Docker container. Everything it does is the same; the
+container holds Python and the packages, and your data stays in the project's `data` folder.
+
+**What you need:** [Rancher Desktop](https://rancherdesktop.io/) (tested) or
+[Docker Desktop](https://www.docker.com/products/docker-desktop/), installed and running, plus Google Chrome. Node.js
+isn't needed. On Linux the container can't reach Chrome's debug port on the host without a different Docker network
+setup, so it isn't supported yet.
+
+**Install in one go,** in the project folder:
+
+- Windows (PowerShell): `powershell -ExecutionPolicy Bypass -File scripts\docker-setup-windows.ps1`
+- Mac (Terminal): `bash scripts/docker-setup-mac.sh`
+
+The script checks Docker is running, sets up Job Agent Chrome, creates `data`, builds the image, creates your
+user, starts the container `job-apply-agent` and waits until it's healthy, checks it can reach Job Agent Chrome,
+and opens http://localhost:8765. It's safe to run again.
+
+<details>
+<summary>Step by step, without the script</summary>
+
+```powershell
+# 1. Job Agent Chrome (Windows; on a Mac: bash scripts/install-chrome-launcher.sh --launch)
+powershell -ExecutionPolicy Bypass -File scripts\install-chrome-launcher.ps1 -Launch
+# 2. Create the data folder first (if Docker creates it, the app can't write to it), then build, create your
+#    user, start, check Chrome
+mkdir data
+docker compose build
+docker compose run --rm agent jobagent init
+docker compose up -d
+docker compose exec agent jobagent browser check
+```
+
+</details>
+
+| To | Run in the project folder |
+|---|---|
+| Stop the agent | `docker compose stop` |
+| Start it again | `docker compose up -d` (it also starts by itself with Docker) |
+| See its log | `docker compose logs -f agent` |
+| Run a command | `docker compose exec -T agent jobagent ...` ([Commands](#commands)) |
+| Update to the latest version | `git pull`, then `docker compose build`, then `docker compose up -d` (your `data` folder is kept) |
+
+Switching between the default install and Docker is fine, as both use the same `data` folder; just stop one before
+starting the other.
+
 ## Uninstall
 
-1. In the project folder: `docker compose down`.
+1. Stop the agent: close its window (with Docker: `docker compose down` in the project folder).
 2. Remove Job Agent Chrome and its LinkedIn session:
    - Windows: `powershell -ExecutionPolicy Bypass -File scripts\install-chrome-launcher.ps1 -Uninstall -RemoveProfile`
    - Mac: `bash scripts/install-chrome-launcher.sh --uninstall --remove-profile`

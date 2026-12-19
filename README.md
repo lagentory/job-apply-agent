@@ -2,7 +2,7 @@
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)
-![Runs in Docker](https://img.shields.io/badge/runs%20in-Docker-2496ED.svg)
+![Runs locally](https://img.shields.io/badge/runs-locally-2496ED.svg)
 ![Windows | macOS](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-lightgrey.svg)
 [![Discord](https://img.shields.io/badge/chat-Discord-5865F2.svg?logo=discord&logoColor=white)](https://discord.gg/qUwmQeCcZ)
 
@@ -36,8 +36,8 @@ Anthropic, OpenAI, Gemini, DeepSeek, OpenRouter, Groq, xAI, or a local model thr
 
 ### 2.1 Security and privacy
 
-- **No account to create, no server of ours.** There is no sign-up and no cloud service: the agent runs in a
-  Docker container on your own computer.
+- **No account to create, no server of ours.** There is no sign-up and no cloud service: the agent runs on your own
+  computer.
 - **Your data stays in `./data`.** Your profile, resumes, saved answers, job history, reports, settings and API
   keys are kept in the project's `data` folder on your disk, and are never committed to git.
 - **Your LinkedIn password is never seen.** You sign in to LinkedIn yourself, once, in a separate Chrome window
@@ -82,16 +82,15 @@ job and profile text sent to the AI provider you choose, with your own API key.
 
 ### What you need
 
-- **Docker:** [Rancher Desktop](https://rancherdesktop.io/) (tested) or
-  [Docker Desktop](https://www.docker.com/products/docker-desktop/), installed and running.
 - **Google Chrome.**
+- **Node.js** 20.19 or later ([nodejs.org](https://nodejs.org), the LTS version), to build the web app.
 - **A LinkedIn account.**
 - **An API key** for an AI provider, such as Anthropic, OpenAI or Gemini (or a local model through Ollama, with
   no key).
 - **Git**, to get the code (or download the repository as a ZIP).
 
-Windows 10/11 and macOS are supported. **Linux** isn't set up yet: the container has to reach Chrome's debug port
-on the host, which needs a different Docker network setup there. Contributions are welcome.
+Python isn't needed beforehand: the setup script installs [uv](https://docs.astral.sh/uv/), which brings the right
+Python version. Windows 10/11 and macOS are supported; Linux isn't scripted yet.
 
 ### Windows
 
@@ -115,15 +114,16 @@ bash scripts/setup-mac.sh
 
 ### What the setup script does
 
-1. Checks Docker is running.
-2. Creates **Job Agent Chrome**, your installed Chrome with its own profile, and opens it. On Windows it adds
+1. Checks Node.js, and installs uv into your user folder if it's missing (no admin rights needed).
+2. Installs the Python packages into the project's `.venv`. The first time downloads Python and about 300 MB and
+   takes a few minutes.
+3. Builds the web app.
+4. Creates **Job Agent Chrome**, your installed Chrome with its own profile, and opens it. On Windows it adds
    shortcuts on the Desktop and in Startup; on a Mac, an app in `~/Applications` and a login item. It starts with
    your computer, so it's ready for the daily run.
-3. Builds the Docker image. The first build downloads about 1 GB and takes a few minutes.
-4. Creates your user and the database in `./data`.
-5. Starts the container, `job-apply-agent`, and waits until it's healthy.
-6. Checks the container can reach Job Agent Chrome.
-7. Opens the web app at **http://localhost:8765**.
+5. Creates your user and the database in `./data`.
+6. Checks the agent can reach Job Agent Chrome.
+7. Starts the agent and opens the web app at **http://localhost:8765**.
 
 It's safe to run again; your data is kept.
 
@@ -137,34 +137,20 @@ It's safe to run again; your data is kept.
 
 The agent then starts by itself.
 
-### Everyday commands
+### Everyday use
 
-| To | Run in the project folder |
+The agent runs in the window the setup script (or the start script) opened. Keep that window open while it works.
+
+| To | Do |
 |---|---|
-| Stop the agent | `docker compose stop` |
-| Start it again | `docker compose up -d` |
-| See its log | `docker compose logs -f agent` |
-| Update to the latest version | `git pull`, then `docker compose build`, then `docker compose up -d` (your `data` folder is kept) |
+| Stop the agent | Close its window, or press Ctrl+C in it |
+| Start it again (after a restart, for example) | Windows: `powershell -ExecutionPolicy Bypass -File scripts\start-windows.ps1`<br>Mac: `bash scripts/start-mac.sh` |
+| Update to the latest version | Stop the agent, `git pull`, then run the setup script again (your `data` folder is kept) |
 
-<details>
-<summary>Step by step, without the setup script</summary>
+No `.env` file is needed: models and keys are set in the web app, and your time zone is your computer's. If you
+prefer files, `.env.example` lists everything `.env` can hold.
 
-```powershell
-# 1. Job Agent Chrome (Windows; on a Mac: bash scripts/install-chrome-launcher.sh --launch)
-powershell -ExecutionPolicy Bypass -File scripts\install-chrome-launcher.ps1 -Launch
-# 2. Create the data folder first (if Docker creates it, the app can't write to it), then build, create your
-#    user, start, check Chrome
-mkdir data
-docker compose build
-docker compose run --rm agent jobagent init
-docker compose up -d
-docker compose exec agent jobagent browser check
-```
-
-Then open http://localhost:8765. No `.env` file is needed: models and keys are set in the web app, and your time
-zone comes from your browser. If you prefer files, `.env.example` lists everything `.env` can hold.
-
-</details>
+Prefer Docker? See [Running with Docker](docs/user-manual.md#running-with-docker-optional) in the user manual.
 
 ## 4. Configuration
 
@@ -199,7 +185,7 @@ day with the agent.
 Built with [LangGraph](https://github.com/langchain-ai/langgraph) (orchestration and human-in-the-loop),
 [DSPy](https://github.com/stanfordnlp/dspy) (every model task, with prompt optimization),
 [Playwright](https://playwright.dev/) (the browser), [FastAPI](https://fastapi.tiangolo.com/) and React (the web
-app), [sentence-transformers](https://www.sbert.net/) (local embeddings) and SQLite.
+app), [ONNX Runtime](https://onnxruntime.ai/) (local embeddings) and SQLite.
 
 ## Responsible use
 

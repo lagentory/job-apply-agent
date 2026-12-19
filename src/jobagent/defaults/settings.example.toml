@@ -156,3 +156,4 @@ channels = ["auto"]          # auto = Windows toast (on Windows, not in Docker) 
                              # (NOTIFY_URL = ntfy; TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID); or e.g. ["ntfy"]; [] = off
 when = "always"              # or "needs_you": only when something waits for you or went wrong
 ui_url = "http://localhost:8765"   # linked from notifications
+

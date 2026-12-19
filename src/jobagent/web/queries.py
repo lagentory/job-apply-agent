@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import html
 import json
+import os
 import re
 import sqlite3
 from datetime import datetime
@@ -219,17 +220,26 @@ def markdown_lite(text: str) -> str:
     return "\n".join(out)
 
 
-def safe_file(ctx: UserContext, raw: str) -> Path | None:
-    """A screenshot under this user's folder or one of your resumes, or None (no other files, no path tricks)."""
+def inside(base: Path, raw: str) -> Path | None:
+    """`raw` (relative to `base`, or absolute) resolved, if it stays inside `base`; else None. Checked before the
+    file system is asked anything about the path, so a request can't even learn whether a file elsewhere exists."""
     try:
-        path = Path(raw).resolve()
-        root = ctx.paths.root.resolve()
+        root = os.path.realpath(base) + os.sep
+        full = os.path.realpath(os.path.join(root, raw))
     except (OSError, ValueError):
         return None
-    if not path.is_file():
+    if not full.startswith(root):  # the form CodeQL recognizes as a path check (py/path-injection)
         return None
-    if path.suffix.lower() in (".png", ".jpg", ".jpeg"):
-        return path if path.is_relative_to(root) else None
-    if path.suffix.lower() in (".pdf", ".docx", ".txt"):  # your resumes (uploaded or rendered), nothing else
-        return path if path.is_relative_to(ctx.paths.resumes.resolve()) else None
-    return None
+    return Path(full)
+
+
+def safe_file(ctx: UserContext, raw: str) -> Path | None:
+    """A screenshot under this user's folder or one of your resumes, or None (no other files, no path tricks)."""
+    suffix = Path(raw).suffix.lower()
+    if suffix in (".png", ".jpg", ".jpeg"):
+        path = inside(ctx.paths.root, raw)
+    elif suffix in (".pdf", ".docx", ".txt"):  # your resumes (uploaded or rendered), nothing else
+        path = inside(ctx.paths.resumes, raw)
+    else:
+        return None
+    return path if path is not None and path.is_file() else None

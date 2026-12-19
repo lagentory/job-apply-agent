@@ -16,7 +16,7 @@ You need Python 3.12–3.14, [uv](https://docs.astral.sh/uv/), Node.js 22 or lat
 and, to run the whole agent, Docker and Google Chrome.
 
 ```bash
-python -m uv sync --extra ui --extra embeddings   # Python packages into .venv
+python -m uv sync --extra ui --extra embeddings   # Python packages into .venv (embeddings: ONNX Runtime)
 cd web-ui && npm ci && npm run build && cd ..     # the web app, built into src/jobagent/web/spa/
 ```
 

@@ -101,8 +101,8 @@ def create_app(
         """The React app: its built files, and index.html for every page route (the app routes in the browser)."""
         base = spa.resolve()
         if path:
-            f = (base / path).resolve()
-            if f.is_file() and f.is_relative_to(base):
+            f = queries.inside(base, path)
+            if f is not None and f.is_file():
                 cache = "public, max-age=31536000, immutable" if path.startswith("assets/") else "no-cache"
                 return FileResponse(f, headers={"Cache-Control": cache})
         index = base / "index.html"

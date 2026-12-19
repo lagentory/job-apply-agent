@@ -216,7 +216,7 @@ def test_settings_api_needs_csrf_and_never_returns_keys(make_user, root: Path) -
     r = client.post("/api/settings", json={"changes": {"run.daily_application_cap": "7"}}, headers=csrf).json()
     assert r["ok"] and client.get("/api/session").json()["cap"] == 7  # the running app follows at once
     r = client.post("/api/browser/open", json={"url": "https://example.com/"}, headers=csrf).json()
-    assert not r["ok"] and "linkedin.com" in r["message"]
+    assert not r["ok"] and r["message"].startswith("Only https://www.linkedin.com pages")
 
 
 def test_new_installs_start_careful(root: Path) -> None:

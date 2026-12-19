@@ -107,14 +107,41 @@ class CallLog:
                 f.write(line + "\n")
 
 
+# path -> (bytes parsed so far, records). The call log is only ever appended to, so a page load parses only the
+# lines added since the last read instead of the whole file (it holds every model call ever made).
+_CALLS: dict[str, tuple[int, list[dict[str, Any]]]] = {}
+_CALLS_LOCK = threading.Lock()
+
+
 def read_calls(path: Path) -> list[dict[str, Any]]:
-    if not path.is_file():
+    """Every record in the call log, oldest first (callers get their own copies)."""
+    try:
+        size = path.stat().st_size
+    except OSError:
         return []
-    out = []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        with contextlib.suppress(json.JSONDecodeError):
-            out.append(json.loads(line))
-    return out
+    key = str(path.resolve())
+    with _CALLS_LOCK:
+        done, records = _CALLS.get(key, (0, []))
+        if size < done:  # replaced or cut short: start again
+            done, records = 0, []
+        if size > done:
+            with path.open("rb") as f:
+                f.seek(done)
+                chunk = f.read(size - done)
+            end = chunk.rfind(b"\n") + 1  # a line still being written waits for the next read
+            records = records + [
+                r for line in chunk[:end].decode("utf-8", errors="replace").splitlines() if (r := _parse(line))
+            ]
+            done += end
+            _CALLS[key] = (done, records)
+        return [dict(r) for r in records]
+
+
+def _parse(line: str) -> dict[str, Any] | None:
+    with contextlib.suppress(json.JSONDecodeError):
+        r = json.loads(line)
+        return r if isinstance(r, dict) else None
+    return None
 
 
 def _prompt_chars(entry: dict[str, Any]) -> int:

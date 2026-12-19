@@ -59,7 +59,7 @@ class LLMSettings(BaseSettings):
     llm_fast: str = Field(default="", description="Model for classification and triage")
     llm_teacher: str | None = Field(default=None, description="Model used by optimizers; defaults to judge")
     optimizer_max_budget_usd: float = Field(default=5.0, ge=0)
-    embeddings: str = "local/BAAI/bge-small-en-v1.5"
+    embeddings: str = "onnx/BAAI/bge-small-en-v1.5"
     data_dir: Path = Path("data")
 
     @field_validator("llm_judge", "llm_fast", "llm_teacher")
