@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 from pathlib import Path
 from typing import Annotated, Any
@@ -14,7 +15,7 @@ from rich.table import Table
 from jobagent.app import build_qa, open_services
 from jobagent.browser.guards import BrowserBlocked as BrowserBlockedError
 from jobagent.config import DEFAULT_USER, ConfigError, validate_user_id
-from jobagent.core.user_context import create_user_files
+from jobagent.core.user_context import create_user_files, load_user_context
 from jobagent.llm.roles import build_lm, check_roles
 from jobagent.memory.repos import ExamplesRepo, ProgramsRepo, UsersRepo
 from jobagent.optimize.harness import eval_active, optimize
@@ -750,6 +751,9 @@ def search_cmd(
             finally:
                 runs.finish(run_id, status, 0.0, stats.as_dict() if stats else {})
     except BrowserBlockedError as exc:
+        if note := _rate_limit_note(exc):
+            console.print(note, markup=False)
+            raise typer.Exit(EXIT_COOLING) from None
         console.print(f"[red]Stopped:[/red] {exc}")
         for path in exc.evidence:
             console.print(f"  evidence: {path}")
@@ -1137,6 +1141,9 @@ def apply_cmd(
     try:
         out = _apply_run(job=job, limit=limit, no_llm=no_llm, no_tailor=no_tailor, mode=mode, unattended=True)
     except StepBlocked as exc:
+        if exc.rate_limited:
+            console.print(str(exc), markup=False)
+            raise typer.Exit(EXIT_COOLING) from exc
         console.print(f"[red]LinkedIn needs you:[/red] {exc}")
         raise typer.Exit(2) from exc
     console.print(f"Done: {len(out)} job(s). " + ", ".join(f"{k}: {v}" for k, v in out.items()))
@@ -1162,6 +1169,9 @@ def submit_approved_cmd(
     try:
         out = _apply_run(job=None, limit=limit, no_llm=no_llm, no_tailor=False, mode="approved", unattended=unattended)
     except StepBlocked as exc:
+        if exc.rate_limited:  # not yours to fix: the agent sends them after the pause
+            console.print(str(exc), markup=False)
+            raise typer.Exit(EXIT_COOLING) from exc
         console.print(f"[red]LinkedIn needs you:[/red] {exc}")
         notify(Notification("Job Agent: LinkedIn needs you", str(exc), high=True, needs_you=True))
         raise typer.Exit(2) from exc
@@ -1337,10 +1347,14 @@ def _apply_run(
             console.print("\n" + " | ".join(f"{k}: {v}" for k, v in results.items()))
             return results
     except BrowserBlockedError as exc:
+        note = _rate_limit_note(exc)
         if unattended:
             from jobagent.workflow.daily import StepBlocked
 
-            raise StepBlocked(str(exc)) from exc
+            raise StepBlocked(note or str(exc), rate_limited=bool(note)) from exc
+        if note:
+            console.print(note, markup=False)
+            raise typer.Exit(EXIT_COOLING) from None
         console.print(f"[red]Stopped:[/red] {exc}")
         for path in exc.evidence:
             console.print(f"  evidence: {path}")
@@ -1393,7 +1407,8 @@ def _daily_steps(uid: str, log) -> dict:
                     )
                 status = "done"
             except BrowserBlockedError as exc:
-                raise StepBlocked(str(exc)) from exc
+                note = _rate_limit_note(exc)
+                raise StepBlocked(note or str(exc), rate_limited=bool(note)) from exc
             finally:
                 runs.finish(run_id, status, 0.0, stats.as_dict() if stats else {})
             return stats.as_dict()
@@ -1552,20 +1567,45 @@ def _local_today() -> str:
     return local_today()
 
 
+EXIT_COOLING = 3  # LinkedIn asked to slow down: the agent pauses browser work and tries again on its own
+
+
+def _rate_limit_note(exc: BrowserBlockedError) -> str | None:
+    """For a LinkedIn rate limit: the plain-words pause message (the session already recorded the cool-down)."""
+    from jobagent.browser.guards import PageState
+
+    if exc.detection.state is not PageState.RATE_LIMITED:
+        return None
+    from jobagent.browser import cooldown
+
+    d = None
+    with contextlib.suppress(Exception):
+        d = cooldown.active(load_user_context(_uid()).paths.root)
+    when = f"until {cooldown.until_text(d)}" if d else "for a while"
+    return f"LinkedIn asked to slow down ({exc.detection.reason}); browser work pauses {when}, then tries again."
+
+
 def _check_browser(uid: str):
     """(state, why) for the daily preflight: ready | unreachable | signed_out | blocked."""
+    from jobagent.browser import cooldown
+    from jobagent.browser.guards import PageState
     from jobagent.browser.session import open_session
-    from jobagent.workflow.daily import BLOCKED, READY, SIGNED_OUT, UNREACHABLE
+    from jobagent.workflow.daily import BLOCKED, COOLING, READY, SIGNED_OUT, UNREACHABLE
 
+    with contextlib.suppress(Exception):
+        if d := cooldown.active(load_user_context(uid).paths.root):
+            return COOLING, f"LinkedIn asked to slow down; browser work pauses until {cooldown.until_text(d)}"
     try:
         with open_services(uid) as s, open_session(s.ctx, s.browser, label="daily-check") as session:
             status = session.login_status()
     except BrowserBlockedError as exc:
-        return BLOCKED, str(exc)
+        return (COOLING, _rate_limit_note(exc)) if _rate_limit_note(exc) else (BLOCKED, str(exc))
     except Exception as exc:  # noqa: BLE001  Chrome not running / profile in use / attach failed
         return UNREACHABLE, str(exc).splitlines()[0][:200]
     if status.logged_in:
         return READY, "signed in"
+    if status.detection.state is PageState.RATE_LIMITED:
+        return COOLING, f"LinkedIn asked to slow down ({status.detection.reason})"
     return (SIGNED_OUT if status.detection.ok else BLOCKED), status.describe()
 
 
@@ -2193,6 +2233,9 @@ def profile_sync(
                 console.print(f"Saved {path}")
             console.print("profile.json (from your resume) is unchanged; the LinkedIn sync is kept separately.")
     except BrowserBlockedError as exc:
+        if note := _rate_limit_note(exc):
+            console.print(note, markup=False)
+            raise typer.Exit(EXIT_COOLING) from None
         console.print(f"[red]Stopped:[/red] {exc}")
         for path in exc.evidence:
             console.print(f"  evidence: {path}")

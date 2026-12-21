@@ -84,7 +84,9 @@ class BrowserSession:
         evidence_dir: Path,
         timeout_s: float = 30.0,
         base_url: str = LINKEDIN,
+        cooldown_root: Path | None = None,
     ):
+        self.cooldown_root = cooldown_root  # where a LinkedIn rate limit is recorded (browser/cooldown.py)
         self.page = page
         self.pacer = pacer
         self.kill = kill
@@ -104,6 +106,7 @@ class BrowserSession:
         pacer: Pacer,
         kill: KillSwitch,
         evidence_dir: Path,
+        cooldown_root: Path | None = None,
     ) -> Iterator[BrowserSession]:
         from playwright.sync_api import Error as PlaywrightError
         from playwright.sync_api import sync_playwright
@@ -121,7 +124,12 @@ class BrowserSession:
                 page = context.new_page()  # our own tab; the user's tabs are left alone
                 try:
                     yield cls(
-                        page, pacer=pacer, kill=kill, evidence_dir=evidence_dir, timeout_s=settings.navigation_timeout_s
+                        page,
+                        pacer=pacer,
+                        kill=kill,
+                        evidence_dir=evidence_dir,
+                        timeout_s=settings.navigation_timeout_s,
+                        cooldown_root=cooldown_root,
                     )
                 finally:
                     _quietly(page.close)  # disconnects on exit; the user's Chrome keeps running
@@ -142,7 +150,12 @@ class BrowserSession:
             try:
                 page = context.pages[0] if context.pages else context.new_page()
                 yield cls(
-                    page, pacer=pacer, kill=kill, evidence_dir=evidence_dir, timeout_s=settings.navigation_timeout_s
+                    page,
+                    pacer=pacer,
+                    kill=kill,
+                    evidence_dir=evidence_dir,
+                    timeout_s=settings.navigation_timeout_s,
+                    cooldown_root=cooldown_root,
                 )
             finally:
                 _quietly(context.close)
@@ -156,8 +169,16 @@ class BrowserSession:
         response = self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
         detection = self.state(response)
         if not detection.ok:
-            raise BrowserBlocked(detection, self.page.url, self.capture(detection.state.value))
+            self._blocked(detection)
         return detection
+
+    def _blocked(self, detection: Detection) -> None:
+        if detection.state is PageState.RATE_LIMITED and self.cooldown_root is not None:
+            from jobagent.browser import cooldown
+
+            with contextlib.suppress(OSError):
+                cooldown.start(self.cooldown_root, detection.reason)
+        raise BrowserBlocked(detection, self.page.url, self.capture(detection.state.value))
 
     def click(self, locator: Locator) -> Detection:
         """Click after the stop check and a human pause; raise BrowserBlocked if a blocking page appears."""
@@ -167,7 +188,7 @@ class BrowserSession:
         self.page.wait_for_timeout(1000)
         detection = self.state()
         if not detection.ok:
-            raise BrowserBlocked(detection, self.page.url, self.capture(detection.state.value))
+            self._blocked(detection)
         return detection
 
     def state(self, response: Response | None = None) -> Detection:
@@ -275,6 +296,7 @@ def open_session(ctx, provider, *, label: str = "session") -> Iterator[BrowserSe
         pacer=Pacer(run.min_action_delay_s, run.max_action_delay_s),
         kill=KillSwitch(ctx.paths.stop_file),
         evidence_dir=ctx.paths.screenshots / f"{label}-{stamp}",
+        cooldown_root=ctx.paths.root,
     ) as session:
         yield session
 

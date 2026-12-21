@@ -48,20 +48,27 @@ def profile_text(profile: Profile) -> str:
 
 def preferences_text(prefs: Preferences, today: date | None = None, target: str | None = None) -> str:
     """Your preferences as the Matcher reads them; the titles are those of the job target that found the job."""
-    s, r, fixed = prefs.search, prefs.rules, prefs.fixed_answers
+    fixed = prefs.fixed_answers
     t = prefs.target(target)
-    if t:
-        s = t.criteria(s)
+    targets = [t] if t else [x for x in prefs.targets if x.enabled] or list(prefs.targets)
+    places = list(
+        dict.fromkeys(
+            f"{loc.label()} ({', '.join(loc.workplace_types) if loc.workplace_types else 'any workplace'})"
+            for x in targets
+            for loc in x.locations
+        )
+    )
     lines = [
         f"Today: {(today or date.today()).isoformat()}",
         f"Wanted titles: {', '.join(prefs.titles_for(target)) or 'any'}",
-        f"Locations: {'; '.join(x.label() for x in s.locations) or 'any'}",
-        f"Workplace types: {', '.join(s.workplace_types) or 'any'}",
+        f"Places: {'; '.join(places) or 'any'}",
     ]
-    if r.seniority:
-        lines.append(f"Seniority: {', '.join(r.seniority)}")
-    if r.min_salary:
-        lines.append(f"Minimum salary: {r.min_salary}")
+    levels = list(dict.fromkeys(lv for x in targets for lv in x.linkedin.experience))
+    if levels and all(x.linkedin.experience for x in targets):
+        lines.append(f"Seniority: {', '.join(levels)}")
+    salaries = [x.skip.min_salary for x in targets]
+    if salaries and all(salaries):
+        lines.append(f"Minimum salary: {min(salaries)}")
     for key in ("work_authorization", "requires_sponsorship", "willing_to_relocate"):
         if fixed.get(key) is not None:
             lines.append(f"{key.replace('_', ' ').capitalize()}: {fixed[key]}")

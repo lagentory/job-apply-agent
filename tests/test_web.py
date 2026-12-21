@@ -5,6 +5,7 @@ answered (remembered) or given up; background runs one at a time. Reads and the 
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -809,3 +810,16 @@ def test_questions_show_job_scores_and_each_job_can_be_decided_alone(two_users, 
         raise AssertionError("expected KeyError")
     except KeyError:
         pass
+
+
+def test_every_theme_in_the_list_has_its_colours_in_the_stylesheet():
+    import re
+
+    ui = Path(__file__).resolve().parents[1] / "web-ui" / "src"
+    ids = re.findall(r'\bid: "([a-z-]+)",\s+name:', (ui / "lib" / "prefs.ts").read_text(encoding="utf-8"))
+    css = (ui / "styles.css").read_text(encoding="utf-8")
+    assert len(ids) == len(set(ids)) >= 15
+    for theme in ids:
+        assert f'[data-theme="{theme}"]' in css, theme
+    dark = re.search(r"@custom-variant dark \((.*?)\);", css).group(1)
+    assert '"rose-pine-dawn"' not in dark and '"dracula"' in dark  # light themes stay out of Tailwind's dark:

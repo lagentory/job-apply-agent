@@ -12,6 +12,9 @@ treated as facts you vouch for.
         set: {end: August 2015}
     add:                # append list items or entries
       certifications: [AWS Certified Solutions Architect]
+    remove:             # drop one entry from the resume
+      - section: activities
+        match: {organization: City Chess Club}
 """
 
 from __future__ import annotations
@@ -59,14 +62,20 @@ class Update(BaseModel):
     set: dict[str, Any]
 
 
+class Remove(BaseModel):
+    section: str
+    match: dict[str, Any]
+
+
 class Extras(BaseModel):
     set: dict[str, Any] = Field(default_factory=dict)
     update: list[Update] = Field(default_factory=list)
     add: dict[str, list[Any]] = Field(default_factory=dict)
+    remove: list[Remove] = Field(default_factory=list)
 
     @property
     def empty(self) -> bool:
-        return not (self.set or self.update or self.add)
+        return not (self.set or self.update or self.add or self.remove)
 
 
 def extras_path(ctx: UserContext) -> Path:
@@ -119,6 +128,17 @@ def apply_extras(profile: Profile, extras: Extras, *, sha256: str | None = None)
             continue
         hits[0].update(up.set)
         hits[0]["sources"].append(f"extras:{where}")
+
+    for i, rm in enumerate(extras.remove):
+        where = f"remove[{i}]"
+        if rm.section not in ENTRY_SECTIONS:
+            problems.append(f"{where}: section must be one of {', '.join(ENTRY_SECTIONS)}")
+            continue
+        keep = [e for e in data[rm.section] if not all(_same(e.get(k), v) for k, v in rm.match.items())]
+        if len(data[rm.section]) - len(keep) != 1:
+            problems.append(f"{where}: {rm.match} matches {len(data[rm.section]) - len(keep)} {rm.section} entries")
+            continue
+        data[rm.section] = keep
 
     for section, items in extras.add.items():
         if section in LIST_SECTIONS:

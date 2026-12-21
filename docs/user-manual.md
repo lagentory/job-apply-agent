@@ -19,35 +19,41 @@ otherwise.
 Do these four steps once, in order. Until step 1 is done, the agent shows "Set your models" and runs nothing
 that needs a model.
 
-### 1. Models and API key (Settings → Models and keys)
+### 1. Models and API key (Settings → AI models)
 
 1. **Main model** (matching, answers, tailoring) and **Fast model** (classifying questions), each written as
    `provider/model`, for example `anthropic/claude-opus-5-5` and `anthropic/claude-haiku-5-5`. Other providers
    work too (OpenAI, Gemini, DeepSeek, OpenRouter, Groq, xAI, or local Ollama with no key).
-2. Paste that provider's **API key** and click **Test**: one tiny call checks the model and key before you save.
-3. **Save changes.** Keys are stored in `data\users\default\settings.env` and never shown in full again.
+2. Under **Accounts**, click **+ the provider** (for example **+ Anthropic**), paste its **API key** and click **Test**: one
+   tiny call checks the model and key. Then **Save**. Accounts you have show with Test, Replace and Remove, and
+   which models use them.
+3. Keys are stored in `data\users\default\settings.env` and never shown in full again (only the last 4 characters).
 
 ### 2. Your profile, from your resume (Profile → Resume)
 
 1. **Drop your resume** (.pdf, .docx or .txt) on the page, then click **Use as my profile**. Importing takes a
    minute or two; progress shows on Today.
-2. **Check "What your profile says"**: jobs, skills, education, certifications. Every answer and tailored resume is
-   built from these facts. Fix anything wrong in the **Corrections file** on the same page.
-3. Click **Approve profile**. Optionally **Render resume (DOCX and PDF)** to get the resume the agent sends.
-4. Optional: **My LinkedIn profile** compares it with your LinkedIn profile, item by item.
+2. **Check it under My resume**: contact, summary, jobs, education, skills, certifications. Every answer and
+   tailored resume is built from these facts. Fix anything with **Edit** or **Add** on its section; edits are saved
+   as corrections, so they survive importing the file again.
+3. Click **Review & approve**. Click **Render now** to get the resume the agent sends (PDF and DOCX); the preview
+   beside your resume says when it's out of date, and **Layout** sets its font, size and margins.
+4. Optional: **Compare with LinkedIn** reads your LinkedIn profile and lists what differs, the items needing a
+   decision first. Copy items either way, one at a time or all at once.
 
 Command-line alternative ([Commands](#commands)): `jobagent profile import-resume <file>`, then
 `jobagent profile approve`.
 
 ### 3. What to search for (Profile → Job targets)
 
-1. Click **Add a job target**: give it a name, the **titles** to search (one per line), and the **places**, each
-   with its own workplace types. For example "Vancouver, BC" with on-site, hybrid and remote, and "United States" with
-   remote only. Optionally pick the resume sent with these jobs.
-2. Under **Defaults and rules for every target**, set what applies to all targets: companies and keywords to
-   exclude, minimum salary, how recent a posting must be.
-3. Add more targets for other kinds of jobs. Later, **More titles to search** suggests titles your good matches
-   use, one click each.
+1. Each target is complete on its own: its **titles**, its **places** (each with its own workplace types, for
+   example "Vancouver, BC" with on-site, hybrid and remote, and "Canada" with remote only), how recent a posting must
+   be, its LinkedIn options (Easy Apply only, experience levels), words and a minimum salary to skip, and the resume
+   sent with these jobs. **Add a LinkedIn target** starts from your first target's places and options;
+   **Duplicate** copies one.
+2. **Companies to never apply to** is one list for every target.
+3. Turn a target off to pause it without deleting it. Later, **More titles to search** suggests titles your good
+   matches use, one click each.
 
 ### 4. Limits, then let it work (Settings)
 
@@ -80,8 +86,8 @@ asks something your profile and earlier answers don't cover, and sends what you 
 
 ## Daily use (web UI)
 
-Open http://localhost:8765. Pick Light, Dark or Match system, a dark style and how much motion you want under
-**Settings → Appearance and motion** (each dark style shows a small preview); Ctrl-K opens the command menu. On Matches, `J`/`K` move between
+Open http://localhost:8765. Pick a theme (Light, Dark, or a named one such as Rosé Pine, Catppuccin, One Dark,
+Dracula, Night Owl or Tokyo Night) and how much motion you want at the top of **Settings → General**; Ctrl-K opens the command menu. On Matches, `J`/`K` move between
 jobs, `A` applies, `S` skips and `U` undoes.
 
 | Tab | What you do there |
@@ -93,8 +99,8 @@ jobs, `A` applies, `S` skips and `U` undoes.
 | **Applications** | Each application, with its per-step timeline (time, cost, fields, where it stopped) |
 | **Runs** | Background runs and their logs |
 | **Reports** | Per-day numbers (found, skipped, needs your call, prepared, approved, submitted, cost) and by job target; daily reports, the eval bench and the safety gate's state |
-| **Profile** | **Job targets**: titles, places (each with its own workplace types), resume per target, defaults and rules. **Resume**: your profile, resume files, and a side-by-side comparison with your LinkedIn profile, where you copy items either way, one at a time. **Answers**: your saved answers to application questions, to search, edit or delete; answers about one company or job are kept with that job only |
-| **Settings** | Models and API keys (with a Test button), every limit and option, and buttons that open LinkedIn pages in Job Agent Chrome |
+| **Profile** | **Job targets**: one card per target with its titles, places, LinkedIn options, skip rules and resume, plus the companies to never apply to. **Resume**: your resume, editable section by section, beside its rendered PDF; **Compare with LinkedIn** lists the differences, the ones needing a decision first, with copy-all actions. **Answers**: your saved answers to application questions, to search, edit or delete; answers about one company or job are kept with that job only |
+| **Settings** | Five pages: General (theme, schedule, notifications), AI models (models, accounts, spending), Agent, Browser, and Advanced for fine-tuning, grouped under small headings. Search finds any option. Each option saves as you change it, and **Reset** puts back its default. A checklist at the top lists anything still stopping the agent |
 
 ## Key settings (`data/config/settings.toml`)
 
@@ -113,7 +119,7 @@ jobs, `A` applies, `S` skips and `U` undoes.
 | `[daily] bench_weekday` | Weekly eval bench run (off by default) |
 | `[apply] step_log_days` | How long per-step logs are kept (180 days) |
 
-Models, provider and API keys are set on **Settings → Models and keys** (or in `.env`). Your own LinkedIn and
+Models, provider and API keys are set on **Settings → AI models** (or in `.env`). Your own LinkedIn and
 resume profile stays in `data/users/<id>/`, which is never committed.
 
 ## Commands
@@ -153,12 +159,13 @@ The agent works on its own until it needs you. The **Agent** panel on **Today** 
 | The panel says | What it means | What you do |
 |---|---|---|
 | **Waiting for you** | Applications wait in **Review**, or a form question waits in **Questions** | Approve or decline in Review; answer in Questions. The agent goes on at once. |
-| **LinkedIn needs you** | LinkedIn signed you out, or asks for a code or a CAPTCHA | Do it yourself in the Job Agent Chrome window. The agent never types your password or solves a CAPTCHA. |
+| **LinkedIn needs you** | LinkedIn signed you out, or asks for a code or a CAPTCHA | Do it yourself in the Job Agent Chrome window. The agent never types your password or solves a CAPTCHA. It also tries again by itself after 30 minutes (then 1, 2, up to 4 hours), so it picks up once you've fixed it. |
+| **LinkedIn pause** | LinkedIn asked to slow down ("Too Many Requests", "unusual activity") | Nothing. Browser work waits 30 minutes (doubling each time it happens again that day, up to 4 hours) and then resumes by itself; matching and other work without the browser carry on. |
 | **Chrome not reachable** | The Job Agent Chrome window is closed | Open **Job Agent Chrome** (Windows: the Desktop shortcut; Mac: `~/Applications`). |
-| **Set your models** | No AI model or key yet | Settings → Models and keys (first-time setup, step 1). |
+| **Set your models** | No AI model or key yet | Settings → AI models (first-time setup, step 1). |
 | **Budget spent** | Today's model spend reached your daily budget | Nothing; it carries on tomorrow. Or raise **Model spend per day** in Settings. |
 | **Goal met** | Today's number of applications is sent | Nothing; it keeps a stock of good jobs for the next days. |
-| **Outside hours** | Outside the agent's working hours (09:00–21:00 by default) | Nothing, or change **Working hours** in Settings → Agent. |
+| **Outside hours** | Outside the agent's working hours (09:00–21:00 by default) | Nothing, or change **Working hours** in Settings → General. |
 | **Paused** | You paused it | Click **Resume**. |
 
 Nothing happened today? Your computer was off or asleep, or the agent wasn't running. Start it again (the start

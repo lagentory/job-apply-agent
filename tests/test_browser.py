@@ -240,6 +240,22 @@ def test_goto_raises_on_rate_limit(page, tmp_path):
     assert err.value.detection.state is PageState.RATE_LIMITED
 
 
+def test_rate_limit_records_a_pause_but_a_quoted_question_does_not(page, tmp_path):
+    from jobagent.browser import cooldown
+    from tests.test_linkedin_pause import EASY_APPLY
+
+    session = _session(page, tmp_path)
+    session.cooldown_root = tmp_path / "user"
+    _route(page, {"/jobs/view/1/": (200, EASY_APPLY, None)})
+    assert session.goto(page.fake.base + "/jobs/view/1/").ok  # the question quotes 'Too Many Requests'
+    assert cooldown.active(tmp_path / "user") is None
+    _route(page, {"/jobs/view/2/": (200, "<html><body><h1>Too Many Requests</h1></body></html>", None)})
+    with pytest.raises(BrowserBlocked) as err:
+        session.goto(page.fake.base + "/jobs/view/2/")
+    assert err.value.detection.state is PageState.RATE_LIMITED
+    assert cooldown.active(tmp_path / "user")["minutes"] == 30
+
+
 def test_goto_honours_stop_file_before_navigating(page, tmp_path):
     _route(page, {"/feed/": (200, FEED, None)})
     (tmp_path / "STOP").write_text("")
@@ -278,8 +294,10 @@ def test_open_session_uses_user_settings(make_user, monkeypatch):
     from contextlib import contextmanager
 
     @contextmanager
-    def fake_open(spec, settings, *, pacer, kill, evidence_dir):
-        seen.update(spec=spec, settings=settings, pacer=pacer, kill=kill, evidence_dir=evidence_dir)
+    def fake_open(spec, settings, *, pacer, kill, evidence_dir, cooldown_root=None):
+        seen.update(
+            spec=spec, settings=settings, pacer=pacer, kill=kill, evidence_dir=evidence_dir, cooldown_root=cooldown_root
+        )
         yield "session"
 
     monkeypatch.setattr(BrowserSession, "open", staticmethod(fake_open))
@@ -288,4 +306,5 @@ def test_open_session_uses_user_settings(make_user, monkeypatch):
     assert seen["pacer"].min_s == ctx.app.run.min_action_delay_s
     assert seen["kill"].stop_file == ctx.paths.root / "STOP"
     assert seen["evidence_dir"].parent == ctx.paths.screenshots
+    assert seen["cooldown_root"] == ctx.paths.root  # a LinkedIn rate limit is recorded for this user
     assert seen["settings"].headless is False

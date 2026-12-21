@@ -29,7 +29,8 @@ def test_no_targets_means_search_is_the_only_one():
     assert p.titles_for(None) == ["Senior Software Engineer"]
 
 
-def test_targets_use_shared_settings_where_they_have_none():
+def test_old_shared_settings_are_copied_into_every_target():
+    """Files from before 2026-12-19 had shared `search` defaults and `rules`: each target gets its own copy."""
     p = _prefs(
         targets=[
             {"name": "AI", "titles": ["AI Engineer"], "posted_within_days": 3, "resume": "ai.pdf"},
@@ -40,17 +41,55 @@ def test_targets_use_shared_settings_where_they_have_none():
                 "workplace_types": ["onsite"],
             },
             {"name": "Off", "titles": ["Manager"], "enabled": False},
-        ]
+        ],
+        rules={
+            "exclude_companies": ["Bad Corp"],
+            "exclude_keywords": ["clearance"],
+            "min_salary": 120000,
+            "seniority": ["mid-senior"],
+        },
     )
     got = dict(p.search_targets())
     assert set(got) == {"AI", "Data"}  # the one turned off isn't searched
     assert [x.name for x in got["AI"].locations] == ["Canada"] and got["AI"].posted_within_days == 3
-    assert [x.name for x in got["Data"].locations] == ["Vancouver, BC"] and got["Data"].workplace_types == ["onsite"]
+    assert [(x.name, x.workplace_types) for x in got["Data"].locations] == [("Vancouver, BC", ["onsite"])]
     assert got["Data"].posted_within_days == 7
+    ai = p.target("AI")
+    assert ai.skip.words == ["clearance"] and ai.skip.min_salary == 120000 and ai.linkedin.experience == ["mid-senior"]
+    assert p.never_apply_to == ["Bad Corp"]  # one shared list, not repeated per target
     assert p.titles_for("Data") == ["Data Architect"]  # the Matcher reads the job's own target's titles
     assert p.titles_for(None) == ["AI Engineer", "Data Architect", "Manager"]
     with pytest.raises(ValueError, match="same name"):
-        _prefs(targets=[{"name": "A", "titles": ["x"]}, {"name": "a", "titles": ["y"]}])
+        Preferences.model_validate({"targets": [{"name": "A", "titles": ["x"]}, {"name": "a", "titles": ["y"]}]})
+
+
+def test_prefilter_uses_the_jobs_own_target():
+    from jobagent.matching.prefilter import prefilter_reason
+
+    p = Preferences.model_validate(
+        {
+            "never_apply_to": ["Bad Corp"],
+            "targets": [
+                {
+                    "name": "Local",
+                    "titles": ["x"],
+                    "locations": [{"name": "Canada", "workplace_types": ["onsite"]}],
+                    "skip": {"min_salary": 150000},
+                },
+                {"name": "Remote", "titles": ["y"], "locations": [{"name": "Canada", "workplace_types": ["remote"]}]},
+            ],
+        }
+    )
+
+    def job(target, **kw):
+        return {"easy_apply": 1, "company": "Good", "search_json": json.dumps({"target": target}), **kw}
+
+    assert prefilter_reason(job("Local", workplace_type="remote"), p) == "workplace remote"
+    assert prefilter_reason(job("Remote", workplace_type="remote"), p) is None
+    assert prefilter_reason(job("Local", salary_text="100K/yr"), p).startswith("salary")
+    assert prefilter_reason(job("Remote", salary_text="100K/yr"), p) is None
+    assert prefilter_reason(job("Gone", workplace_type="remote"), p) is None  # some target would take it
+    assert prefilter_reason(job("Remote", company="Bad Corp"), p) == "excluded company Bad Corp"
 
 
 def test_matcher_reads_the_titles_of_the_target_that_found_the_job():
@@ -106,36 +145,38 @@ def test_profile_tab_manages_targets_and_keeps_backups(make_user, root):
     ctx, conn = make_user("alice")
     _write_prefs(ctx, {"search": {"titles": ["Senior Software Engineer"], "locations": ["Canada"]}})
     client = TestClient(create_app("alice", root, spawn=_no_spawn))
+    saved = yaml.safe_load(ctx.paths.preferences.read_text(encoding="utf-8"))
+    assert "search" not in saved and [t["name"] for t in saved["targets"]] == ["Main"]  # converted at start
+    assert list(ctx.paths.preferences.parent.glob("preferences.yaml.bak-*"))
     view = client.get("/api/profile").json()["search"]
-    assert [t["name"] for t in view["targets"]] == ["Main"] and "Senior Software Engineer" in json.dumps(view)
+    assert [t["name"] for t in view["targets"]] == ["Main"] and view["targets"][0]["site"] == "linkedin"
+    assert [s["id"] for s in view["sites"]] == ["linkedin", "indeed"] and not view["sites"][1]["ready"]
 
-    r = _post(
-        client,
-        "/profile/target",
-        {
-            "original": "",
-            "name": "Data",
-            "titles": "Data Architect\nData Engineer",
-            "locations": "Vancouver, BC\nCanada | remote",
-            "enabled": "1",
-        },
-    )
+    data = {
+        "name": "Data",
+        "titles": ["Data Architect", "Data Engineer"],
+        "locations": [{"name": "Vancouver, BC"}, {"name": "Canada", "workplace_types": ["remote"]}],
+        "posted_within_days": 3,
+        "linkedin": {"easy_apply_only": True, "experience": ["director", "nonsense"]},
+        "skip": {"words": ["clearance"], "min_salary": "120,000"},
+    }
+    r = _post(client, "/profile/target", {"original": "", "target": data})
     assert r["ok"] and "Job target 'Data' saved" in r["message"]
     saved = yaml.safe_load(ctx.paths.preferences.read_text(encoding="utf-8"))
-    names = [t["name"] for t in saved["targets"]]
-    assert names == ["Main", "Data"]  # the old search became "Main"
-    assert saved["targets"][1]["locations"] == ["Vancouver, BC", {"name": "Canada", "workplace_types": ["remote"]}]
-    assert list(ctx.paths.preferences.parent.glob("preferences.yaml.bak-*"))
+    t = saved["targets"][1]
+    assert t["locations"] == [{"name": "Vancouver, BC"}, {"name": "Canada", "workplace_types": ["remote"]}]
+    assert t["linkedin"] == {"easy_apply_only": True, "experience": ["director"]}
+    assert t["skip"] == {"words": ["clearance"], "min_salary": 120000} and t["posted_within_days"] == 3
 
-    bad = _post(client, "/profile/target", {"original": "", "name": "data", "titles": "x", "enabled": "1"})
+    bad = _post(client, "/profile/target", {"original": "", "target": {**data, "name": "data"}})
     assert "Not saved" in bad["message"] and "already a target" in bad["message"]
     bad = _post(
-        client,
-        "/profile/target",
-        {"original": "Data", "name": "Data", "titles": "x", "locations": "Atlantis", "enabled": "1"},
+        client, "/profile/target", {"original": "Data", "target": {**data, "locations": [{"name": "Atlantis"}]}}
     )
     assert "Not saved" in bad["message"] and "geoId" in bad["message"]
-    _post(client, "/profile/target", {"original": "Data", "name": "Data", "titles": "Data Architect", "enabled": ""})
+    bad = _post(client, "/profile/target", {"original": "Data", "target": {**data, "locations": []}})
+    assert "Not saved" in bad["message"] and "place" in bad["message"]
+    _post(client, "/profile/target/enabled", {"name": "Data", "enabled": False})
     assert dict(
         Preferences.model_validate(yaml.safe_load(ctx.paths.preferences.read_text())).search_targets()
     ).keys() == {"Main"}
@@ -144,20 +185,9 @@ def test_profile_tab_manages_targets_and_keeps_backups(make_user, root):
     assert [t["name"] for t in saved["targets"]] == ["Main"]
     assert "Keep at least one" in _post(client, "/profile/target/delete", {"name": "Main"})["message"]
 
-    r = _post(
-        client,
-        "/profile/shared",
-        {
-            "locations": "Canada",
-            "workplace_types": ["remote"],
-            "posted_within_days": "3",
-            "exclude_companies": "Bad Corp",
-            "min_salary": "120,000",
-        },
-    )
+    _post(client, "/profile/never-apply", {"companies": ["Bad Corp", " ", "Bad Corp", "Other Inc"]})
     saved = yaml.safe_load(ctx.paths.preferences.read_text(encoding="utf-8"))
-    assert saved["search"]["workplace_types"] == ["remote"] and saved["rules"]["exclude_companies"] == ["Bad Corp"]
-    assert saved["rules"]["min_salary"] == 120000
+    assert saved["never_apply_to"] == ["Bad Corp", "Other Inc"]
 
 
 def test_profile_tab_uploads_resumes_and_imports_in_the_background(make_user, root):
@@ -223,17 +253,47 @@ def test_reports_show_per_day_numbers(make_user, root):
 
 
 def test_editing_the_built_in_target_changes_it_instead_of_clashing(make_user):
-    """With no saved targets, the page shows the built-in "Main"; saving it under that name changes it."""
+    """An old file with no targets shows the built-in "Main"; saving it under that name changes it."""
     import yaml
 
     from jobagent.web.profile import save_target
 
     ctx, _ = make_user("alice")
-    data = yaml.safe_load(ctx.paths.preferences.read_text(encoding="utf-8"))
-    data.pop("targets", None)
-    ctx.paths.preferences.write_text(yaml.safe_dump(data), encoding="utf-8")
-    titles = "\n".join([*data["search"]["titles"], "Full Stack Engineer"])
-    save_target(ctx, "Main", {"name": "Main", "titles": titles, "enabled": "1"})
+    old = {"search": {"titles": ["Senior Software Engineer"], "locations": ["Canada"]}}
+    ctx.paths.preferences.write_text(yaml.safe_dump(old), encoding="utf-8")
+    t = {"name": "Main", "titles": ["Senior Software Engineer", "Full Stack Engineer"], "locations": ["Canada"]}
+    save_target(ctx, "Main", t)
     saved = yaml.safe_load(ctx.paths.preferences.read_text(encoding="utf-8"))
-    assert [t["name"] for t in saved["targets"]] == ["Main"]
+    assert [t["name"] for t in saved["targets"]] == ["Main"] and "search" not in saved
     assert saved["targets"][0]["titles"][-1] == "Full Stack Engineer"
+
+
+def test_setup_items_list_only_what_stops_the_agent(make_user, root, monkeypatch):
+    """The sidebar flags Profile and Settings only for things that block the agent (docs/workflow/20 §0)."""
+    from jobagent.web import setup
+
+    monkeypatch.setattr("jobagent.browser.chrome.status", lambda url, timeout=3: {"ok": False})
+    setup.forget_chrome()
+    ctx, _ = make_user("alice")
+    client = TestClient(create_app("alice", root, spawn=_no_spawn))
+    got = client.get("/api/nav").json()["setup"]
+    assert [i["key"] for i in got["profile"]] == ["resume"]  # targets are on; no resume yet
+    assert "chrome" in [i["key"] for i in got["settings"]]
+
+    data = yaml.safe_load(ctx.paths.preferences.read_text(encoding="utf-8"))
+    for t in data["targets"]:
+        t["enabled"] = False
+    _write_prefs(ctx, data)
+    keys = [i["key"] for i in client.get("/api/nav").json()["setup"]["profile"]]
+    assert keys == ["targets", "resume"]
+
+    model = ctx.llm.model_for("judge")
+    setup.record_model_test(ctx, model, False, "401 invalid key")
+    assert f"test:{model}" in [i["key"] for i in setup.setup_items(ctx)["settings"]]
+    setup.record_model_test(ctx, model, True, "works")
+    assert f"test:{model}" not in [i["key"] for i in setup.setup_items(ctx)["settings"]]
+
+    monkeypatch.setattr("jobagent.browser.chrome.status", lambda url, timeout=3: {"ok": True})
+    assert "chrome" in [i["key"] for i in setup.setup_items(ctx)["settings"]]  # cached for a minute
+    setup.forget_chrome()
+    assert "chrome" not in [i["key"] for i in setup.setup_items(ctx)["settings"]]

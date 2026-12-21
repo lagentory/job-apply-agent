@@ -1,7 +1,8 @@
 """The Profile tab: your profile, resume files and job targets (docs/workflow/13-profile-and-targets.md).
 
-Job targets live in preferences.yaml under `targets:`; the shared `search` block holds the defaults a target
-leaves empty. Every save validates the whole file first and keeps a dated backup of the old one."""
+Job targets live in preferences.yaml under `targets:`, each complete on its own for one job site; companies to
+never apply to are one shared list (docs/workflow/20-profile-settings-redesign.md). Every save validates the whole
+file first and keeps a dated backup of the old one."""
 
 from __future__ import annotations
 
@@ -13,7 +14,7 @@ from typing import Any
 
 import yaml
 
-from jobagent.config import DEFAULT_TARGET, Preferences
+from jobagent.config import EXPERIENCE_LEVELS, Preferences, _migrate_preferences
 from jobagent.core.user_context import UserContext
 
 RESUME_TYPES = (".pdf", ".docx", ".txt")
@@ -32,7 +33,20 @@ def read_raw(ctx: UserContext) -> dict[str, Any]:
     path = ctx.paths.preferences
     if not path.is_file():
         raise ProfileFormError("No preferences file yet: run `jobagent init` first.")
-    return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    return _migrate_preferences(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+
+
+def migrate_file(ctx: UserContext) -> bool:
+    """Rewrite an old-format preferences.yaml (shared `search`/`rules` blocks) in the per-target format, keeping a
+    backup. True if it was rewritten."""
+    path = ctx.paths.preferences
+    if not path.is_file():
+        return False
+    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    if "search" not in raw and "rules" not in raw:
+        return False
+    write_raw(ctx, _migrate_preferences(raw))
+    return True
 
 
 def write_raw(ctx: UserContext, data: dict[str, Any]) -> Preferences:
@@ -57,40 +71,8 @@ def _short(err: dict) -> str:
     return f"{where}: {msg}" if where else msg
 
 
-def lines(text: str) -> list[str]:
-    """One item per line (commas inside a line are kept: 'Vancouver, BC')."""
-    return [x.strip() for x in (text or "").splitlines() if x.strip()]
-
-
-def parse_location(line: str) -> str | dict[str, Any]:
-    """'Canada' | 'Canada | remote' | 'Toronto, ON | geo=100025096 | remote, hybrid'."""
-    parts = [p.strip() for p in line.split("|")]
-    out: dict[str, Any] = {"name": parts[0]}
-    for p in parts[1:]:
-        if p.lower().startswith("geo="):
-            out["geo_id"] = p[4:].strip()
-        elif p:
-            kinds = [k.strip().lower() for k in p.split(",") if k.strip()]
-            bad = [k for k in kinds if k not in WORKPLACES]
-            if bad:
-                raise ProfileFormError(f"{line!r}: {', '.join(bad)} isn't remote, hybrid or onsite.")
-            out["workplace_types"] = kinds
-    return out["name"] if len(out) == 1 else out
-
-
-def location_line(loc: Any) -> str:
-    if isinstance(loc, str):
-        return loc
-    parts = [str(loc.get("name", ""))]
-    if loc.get("geo_id"):
-        parts.append(f"geo={loc['geo_id']}")
-    if loc.get("workplace_types"):
-        parts.append(", ".join(loc["workplace_types"]))
-    return " | ".join(parts)
-
-
-def _days(text: str) -> int | None:
-    text = (text or "").strip()
+def _days(value: Any) -> int | None:
+    text = str(value if value is not None else "").strip()
     if not text:
         return None
     if not text.isdigit() or not 1 <= int(text) <= 90:
@@ -98,40 +80,70 @@ def _days(text: str) -> int | None:
     return int(text)
 
 
-def _ensure_targets(data: dict[str, Any]) -> list[dict[str, Any]]:
-    """First edit of a file with no targets: today's search titles become the target "Main"."""
-    targets = data.setdefault("targets", [])
-    if not targets and (data.get("search") or {}).get("titles"):
-        targets.append({"name": DEFAULT_TARGET, "enabled": True, "titles": list(data["search"]["titles"])})
-    return targets
+def _strings(value: Any) -> list[str]:
+    items = value.splitlines() if isinstance(value, str) else list(value or [])
+    return list(dict.fromkeys(str(x).strip() for x in items if str(x).strip()))
 
 
-def save_target(ctx: UserContext, original: str, form: dict[str, Any]) -> str:
-    """Add (original empty) or change a job target. Returns its name."""
-    data = read_raw(ctx)
-    targets = _ensure_targets(data)
-    name = (form.get("name") or "").strip()
+def _place(raw: Any) -> dict[str, Any]:
+    if isinstance(raw, str):
+        raw = {"name": raw}
+    name = str(raw.get("name") or "").strip()
+    if not name:
+        raise ProfileFormError("Every place needs a name.")
+    out: dict[str, Any] = {"name": name}
+    if str(raw.get("geo_id") or "").strip():
+        out["geo_id"] = str(raw["geo_id"]).strip()
+    kinds = raw.get("workplace_types")
+    if kinds:
+        bad = [k for k in kinds if k not in WORKPLACES]
+        if bad:
+            raise ProfileFormError(f"{name}: {', '.join(bad)} isn't remote, hybrid or onsite.")
+        out["workplace_types"] = [w for w in WORKPLACES if w in kinds]
+    return out
+
+
+def clean_target(ctx: UserContext, raw: dict[str, Any]) -> dict[str, Any]:
+    """A target from the page, checked and in the file's shape."""
+    name = str(raw.get("name") or "").strip()
     if not name:
         raise ProfileFormError("Give the target a name.")
-    titles = lines(form.get("titles", ""))
+    titles = _strings(raw.get("titles"))
     if not titles:
         raise ProfileFormError("Add at least one job title.")
-    resume = (form.get("resume") or "").strip() or None
+    places = [_place(x) for x in raw.get("locations") or []]
+    if not places:
+        raise ProfileFormError("Add at least one place to search.")
+    resume = str(raw.get("resume") or "").strip() or None
     if resume and resume not in resume_names(ctx):
         raise ProfileFormError(f"No resume file {resume!r} in your resumes folder.")
-    t: dict[str, Any] = {
+    li = raw.get("linkedin") or {}
+    experience = [x for x in _strings(li.get("experience")) if x in EXPERIENCE_LEVELS]
+    skip = raw.get("skip") or {}
+    salary = str(skip.get("min_salary") or "").strip().replace(",", "")
+    if salary and not salary.isdigit():
+        raise ProfileFormError("Minimum salary must be a whole number, or empty.")
+    return {
         "name": name,
-        "enabled": bool(form.get("enabled")),
+        "enabled": bool(raw.get("enabled", True)),
+        "site": str(raw.get("site") or "linkedin"),
         "titles": titles,
-        "locations": [parse_location(x) for x in lines(form.get("locations", ""))],
-        "workplace_types": [w for w in WORKPLACES if w in (form.get("workplace_types") or [])],
-        "posted_within_days": _days(form.get("posted_within_days", "")),
+        "locations": places,
+        "posted_within_days": _days(raw.get("posted_within_days")),
+        "linkedin": {"easy_apply_only": bool(li.get("easy_apply_only", True)), "experience": experience},
+        "skip": {"words": _strings(skip.get("words")), "min_salary": int(salary) if salary else None},
         "resume": resume,
     }
-    t = {k: v for k, v in t.items() if v not in ([], None) or k in ("name", "titles")}
+
+
+def save_target(ctx: UserContext, original: str, raw: dict[str, Any]) -> str:
+    """Add (original empty) or change a job target. Returns its name."""
+    data = read_raw(ctx)
+    targets = data.setdefault("targets", [])
+    t = clean_target(ctx, raw)
     others = [x for x in targets if x.get("name") != original]
-    if any(str(x.get("name", "")).lower() == name.lower() for x in others):
-        raise ProfileFormError(f"There's already a target named {name!r}.")
+    if any(str(x.get("name", "")).lower() == t["name"].lower() for x in others):
+        raise ProfileFormError(f"There's already a target named {t['name']!r}.")
     if original:
         at = next((i for i, x in enumerate(targets) if x.get("name") == original), None)
         if at is None:
@@ -140,12 +152,21 @@ def save_target(ctx: UserContext, original: str, form: dict[str, Any]) -> str:
     else:
         targets.append(t)
     write_raw(ctx, data)
-    return name
+    return t["name"]
+
+
+def set_enabled(ctx: UserContext, name: str, enabled: bool) -> None:
+    data = read_raw(ctx)
+    t = next((x for x in data.get("targets") or [] if x.get("name") == name), None)
+    if t is None:
+        raise ProfileFormError(f"No target named {name!r}.")
+    t["enabled"] = bool(enabled)
+    write_raw(ctx, data)
 
 
 def delete_target(ctx: UserContext, name: str) -> None:
     data = read_raw(ctx)
-    targets = _ensure_targets(data)
+    targets = data.get("targets") or []
     if not any(x.get("name") == name for x in targets):
         raise ProfileFormError(f"No target named {name!r}.")
     if len(targets) == 1:
@@ -154,59 +175,33 @@ def delete_target(ctx: UserContext, name: str) -> None:
     write_raw(ctx, data)
 
 
-def save_shared(ctx: UserContext, form: dict[str, Any]) -> None:
-    """The defaults every target uses where it has none, and the rules every job is checked against."""
+def save_never_apply(ctx: UserContext, companies: Any) -> None:
+    """Companies to never apply to, on any site, for every target."""
     data = read_raw(ctx)
-    _ensure_targets(data)
-    search = data.setdefault("search", {})
-    search["locations"] = [parse_location(x) for x in lines(form.get("locations", ""))]
-    if not search["locations"]:
-        raise ProfileFormError("Add at least one default location.")
-    search["workplace_types"] = [w for w in WORKPLACES if w in (form.get("workplace_types") or [])]
-    search["posted_within_days"] = _days(form.get("posted_within_days", ""))
-    search["easy_apply_only"] = True  # the agent applies through Easy Apply only
-    rules = data.setdefault("rules", {})
-    rules["exclude_companies"] = lines(form.get("exclude_companies", ""))
-    rules["exclude_keywords"] = lines(form.get("exclude_keywords", ""))
-    rules["seniority"] = lines(form.get("seniority", ""))
-    salary = (form.get("min_salary") or "").strip().replace(",", "")
-    if salary and not salary.isdigit():
-        raise ProfileFormError("Minimum salary must be a whole number, or empty.")
-    rules["min_salary"] = int(salary) if salary else None
+    data["never_apply_to"] = _strings(companies)
     write_raw(ctx, data)
 
 
+SITES = (
+    {"id": "linkedin", "label": "LinkedIn", "ready": True},
+    {
+        "id": "indeed",
+        "label": "Indeed",
+        "ready": False,
+        "note": "coming later: its own places, dates and apply options",
+    },
+)
+
+
 def view(ctx: UserContext) -> dict[str, Any]:
-    """What the Profile tab shows about search: targets (as form lines) and the shared settings."""
-    data = read_raw(ctx)
-    prefs = Preferences.model_validate(data)
-    raw_targets = list(data.get("targets") or [])
-    if not raw_targets:
-        raw_targets = [{"name": DEFAULT_TARGET, "enabled": True, "titles": list(prefs.search.titles), "implicit": True}]
-    targets = [
-        {
-            "name": t.get("name"),
-            "enabled": t.get("enabled", True),
-            "titles": "\n".join(t.get("titles") or []),
-            "locations": "\n".join(location_line(x) for x in t.get("locations") or []),
-            "workplace_types": list(t.get("workplace_types") or []),
-            "posted_within_days": t.get("posted_within_days") or "",
-            "resume": t.get("resume") or "",
-            "implicit": t.get("implicit", False),
-        }
-        for t in raw_targets
-    ]
-    search, rules = data.get("search") or {}, data.get("rules") or {}
-    shared = {
-        "locations": "\n".join(location_line(x) for x in search.get("locations") or []),
-        "workplace_types": list(search.get("workplace_types") or []),
-        "posted_within_days": search.get("posted_within_days") or "",
-        "exclude_companies": "\n".join(rules.get("exclude_companies") or []),
-        "exclude_keywords": "\n".join(rules.get("exclude_keywords") or []),
-        "seniority": "\n".join(rules.get("seniority") or []),
-        "min_salary": rules.get("min_salary") or "",
+    """What the Job targets page shows: every target in full, the shared company list and the job sites."""
+    prefs = Preferences.model_validate(read_raw(ctx))
+    return {
+        "targets": [t.model_dump() for t in prefs.targets],
+        "never_apply_to": list(prefs.never_apply_to),
+        "sites": [dict(s) for s in SITES],
+        "experience_levels": list(EXPERIENCE_LEVELS),
     }
-    return {"targets": targets, "shared": shared}
 
 
 # ------------------------------------------------------------------ resume files
@@ -244,6 +239,27 @@ def resume_files(ctx: UserContext) -> list[dict[str, Any]]:
                     }
                 )
     return sorted(out, key=lambda f: f["modified"], reverse=True)
+
+
+def render_status(ctx: UserContext) -> dict[str, Any]:
+    """The newest resume rendered from your profile, and whether the profile or its layout changed since."""
+    rendered = ctx.paths.resumes / "rendered"
+    files = sorted(
+        (p for p in rendered.glob("*") if p.suffix.lower() in (".pdf", ".docx")), key=lambda p: p.stat().st_mtime
+    )
+    pdf = next((p for p in reversed(files) if p.suffix.lower() == ".pdf"), None)
+    docx = next((p for p in reversed(files) if p.suffix.lower() == ".docx"), None)
+    newest = max((p.stat().st_mtime for p in (pdf, docx) if p is not None), default=None)
+    inputs = [ctx.paths.profile, ctx.paths.root / "settings.toml"]
+    changed = max((f.stat().st_mtime for f in inputs if f.is_file()), default=0.0)
+    layout = ctx.app.resume
+    return {
+        "pdf": str(pdf) if pdf else None,
+        "docx": str(docx) if docx else None,
+        "rendered_at": datetime.fromtimestamp(newest).strftime("%Y-%m-%d %H:%M") if newest else None,
+        "stale": newest is None or changed > newest,
+        "layout": {"font": layout.font, "font_size": layout.font_size, "margin_in": layout.margin_in},
+    }
 
 
 _SAFE = re.compile(r"[^A-Za-z0-9._ -]+")

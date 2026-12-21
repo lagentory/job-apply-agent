@@ -31,10 +31,13 @@ BROWSER_STEPS = {"discover", "submit_approved", "prepare"}
 
 # What the browser check returns.
 READY, UNREACHABLE, SIGNED_OUT, BLOCKED = "ready", "unreachable", "signed_out", "blocked"
+COOLING = "cooling"  # LinkedIn asked to slow down: browser steps wait, the rest run
 
 
 class StepBlocked(Exception):  # noqa: N818  raised by a step when LinkedIn shows a login wall / checkpoint / CAPTCHA
-    pass
+    def __init__(self, message: str = "", *, rate_limited: bool = False):
+        super().__init__(message)
+        self.rate_limited = rate_limited  # LinkedIn said to slow down: a pause, not something for you to fix
 
 
 class RunLocked(RuntimeError):
@@ -163,13 +166,20 @@ def run_daily(
             stats = fn() or {}
             result.steps.append(StepResult(name, "done", stats=stats))
         except StepBlocked as exc:
+            if exc.rate_limited:  # not yours to fix: skip the browser for now, keep going without it
+                result.steps.append(StepResult(name, "skipped", str(exc)))
+                browser, why = COOLING, str(exc)
+                continue
             result.steps.append(StepResult(name, "blocked", str(exc)))
             result.status, result.message = "blocked", f"LinkedIn needs you: {exc}"
             break
         except Exception as exc:  # noqa: BLE001  one failed step must not cost the rest of the day
             result.steps.append(StepResult(name, "failed", f"{type(exc).__name__}: {exc}"))
             result.status = "partial"
-    if browser != READY and result.status == "done":
+    if browser == COOLING and result.status in ("done", "partial"):
+        result.status = "partial"
+        result.message = result.message or f"{why}; the agent picks the browser steps up after the pause"
+    elif browser != READY and result.status == "done":
         result.status = "partial"
         result.message = result.message or f"browser steps skipped: {why}"
     return result

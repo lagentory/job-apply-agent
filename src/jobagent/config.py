@@ -347,7 +347,7 @@ KNOWN_GEO_IDS: dict[str, str] = {
 class SearchLocation(BaseModel):
     name: str
     geo_id: str
-    # Only these workplace types here, e.g. {name: Canada, workplace_types: [remote]}; None = search.workplace_types
+    # Only these workplace types here, e.g. {name: Canada, workplace_types: [remote]}; None = any
     workplace_types: list[Literal["remote", "hybrid", "onsite"]] | None = None
 
     @model_validator(mode="before")
@@ -371,9 +371,11 @@ class SearchLocation(BaseModel):
 
 
 class SearchCriteria(BaseModel):
+    """One search as it is run: a target's titles and places with its site options."""
+
     titles: list[str] = []
     locations: list[SearchLocation] = []
-    workplace_types: list[Literal["remote", "hybrid", "onsite"]] = []
+    workplace_types: list[Literal["remote", "hybrid", "onsite"]] = []  # for places without their own; [] = any
     easy_apply_only: bool = True
     posted_within_days: int | None = 7
 
@@ -384,49 +386,102 @@ class SearchCriteria(BaseModel):
         return self.model_copy(update={"workplace_types": loc.workplace_types})
 
 
-class Rules(BaseModel):
-    exclude_companies: list[str] = []
-    exclude_keywords: list[str] = []
-    min_salary: int | None = None
-    seniority: list[str] = []
-
-
 WorkplaceType = Literal["remote", "hybrid", "onsite"]
+JobSite = Literal["linkedin"]  # Indeed etc. later: each site adds its own options block (docs/workflow/20 §1)
+EXPERIENCE_LEVELS = ("internship", "entry", "associate", "mid-senior", "director", "executive")
+
+
+class LinkedInOptions(BaseModel):
+    easy_apply_only: bool = True
+    experience: list[str] = []  # LinkedIn's experience levels (EXPERIENCE_LEVELS); [] = any
+
+
+class SkipRules(BaseModel):
+    words: list[str] = []  # in the job's title or description
+    min_salary: int | None = None  # top of the posted range, yearly
 
 
 class SearchTarget(BaseModel):
-    """One kind of job you're after, e.g. "AI engineer" or "Data architect". Fields left empty use the shared
-    `search` settings. Every target's jobs go to the same Matches and Review."""
+    """One kind of job on one job site, complete on its own: its titles, places, how recent, site options and
+    what to skip. Every target's jobs go to the same Matches and Review."""
 
     name: str = Field(min_length=1, max_length=60)
     enabled: bool = True
+    site: JobSite = "linkedin"
     titles: list[str] = Field(min_length=1)
-    locations: list[SearchLocation] = []  # empty: search.locations
-    workplace_types: list[WorkplaceType] = []  # empty: search.workplace_types
-    posted_within_days: int | None = None  # None: search.posted_within_days
+    locations: list[SearchLocation] = []  # each with its own workplace types (None = any)
+    posted_within_days: int | None = 7
+    linkedin: LinkedInOptions = LinkedInOptions()
+    skip: SkipRules = SkipRules()
     resume: str | None = None  # a file in your resumes folder, sent with this target's applications
 
-    def criteria(self, shared: SearchCriteria) -> SearchCriteria:
-        """This target's search: its own fields, the shared ones where it has none."""
-        return shared.model_copy(
-            update={
-                "titles": list(self.titles),
-                "locations": list(self.locations or shared.locations),
-                "workplace_types": list(self.workplace_types or shared.workplace_types),
-                "posted_within_days": self.posted_within_days or shared.posted_within_days,
-            }
+    def criteria(self) -> SearchCriteria:
+        return SearchCriteria(
+            titles=list(self.titles),
+            locations=list(self.locations),
+            workplace_types=[],
+            easy_apply_only=self.linkedin.easy_apply_only,
+            posted_within_days=self.posted_within_days,
         )
 
+    def workplace_types(self) -> set[str] | None:
+        """Workplace types any of this target's places allows; None = any."""
+        out: set[str] = set()
+        for loc in self.locations:
+            if not loc.workplace_types:
+                return None
+            out.update(loc.workplace_types)
+        return out or None
 
-DEFAULT_TARGET = "Main"  # the name used for `search` when no targets are set
+
+DEFAULT_TARGET = "Main"  # the name a file without targets gets for its one search
+
+
+def _migrate_preferences(data: dict[str, Any]) -> dict[str, Any]:
+    """Old files had shared `search` defaults and `rules` for every target (before 2026-12-19). Copy them into
+    each target that didn't set its own, move excluded companies to `never_apply_to`, and drop both blocks."""
+    if "search" not in data and "rules" not in data:
+        return data
+    data = dict(data)
+    search = data.pop("search", None) or {}
+    rules = data.pop("rules", None) or {}
+    targets = [dict(t) for t in data.get("targets") or []]
+    if not targets and search.get("titles"):
+        targets = [{"name": DEFAULT_TARGET, "enabled": True, "titles": list(search["titles"])}]
+    for t in targets:
+        shared_types = t.pop("workplace_types", None) or search.get("workplace_types") or None
+        places = []
+        for loc in t.get("locations") or search.get("locations") or []:
+            loc = {"name": loc} if isinstance(loc, str) else dict(loc)
+            if loc.get("workplace_types") is None and shared_types:
+                loc["workplace_types"] = list(shared_types)
+            places.append(loc)
+        t["locations"] = places
+        if t.get("posted_within_days") is None:
+            t["posted_within_days"] = search.get("posted_within_days", 7)
+        t.setdefault(
+            "linkedin",
+            {"easy_apply_only": search.get("easy_apply_only", True), "experience": list(rules.get("seniority") or [])},
+        )
+        t.setdefault(
+            "skip", {"words": list(rules.get("exclude_keywords") or []), "min_salary": rules.get("min_salary")}
+        )
+    data["targets"] = targets
+    companies = list(data.get("never_apply_to") or []) + list(rules.get("exclude_companies") or [])
+    data["never_apply_to"] = list(dict.fromkeys(companies))
+    return data
 
 
 class Preferences(BaseModel):
-    search: SearchCriteria = SearchCriteria()
-    targets: list[SearchTarget] = []  # several job targets; none: `search` is the only one
-    rules: Rules = Rules()
+    never_apply_to: list[str] = []  # companies; the one list every target on every site shares
+    targets: list[SearchTarget] = []
     # Sensitive answers: never generated by a model (design §4.4 step 2).
     fixed_answers: dict[str, Any] = {}
+
+    @model_validator(mode="before")
+    @classmethod
+    def _migrate(cls, value: Any) -> Any:
+        return _migrate_preferences(value) if isinstance(value, dict) else value
 
     @model_validator(mode="after")
     def _unique_targets(self) -> Preferences:
@@ -436,10 +491,8 @@ class Preferences(BaseModel):
         return self
 
     def search_targets(self) -> list[tuple[str, SearchCriteria]]:
-        """(name, criteria) for every enabled target; with no targets, `search` itself as "Main"."""
-        if not self.targets:
-            return [(DEFAULT_TARGET, self.search)]
-        return [(t.name, t.criteria(self.search)) for t in self.targets if t.enabled]
+        """(name, criteria) for every enabled target."""
+        return [(t.name, t.criteria()) for t in self.targets if t.enabled]
 
     def target(self, name: str | None) -> SearchTarget | None:
         return next((t for t in self.targets if name and t.name == name), None)
@@ -449,8 +502,6 @@ class Preferences(BaseModel):
         t = self.target(target)
         if t:
             return list(t.titles)
-        if not self.targets:
-            return list(self.search.titles)
         return list(dict.fromkeys(x for t in self.targets for x in t.titles))
 
 

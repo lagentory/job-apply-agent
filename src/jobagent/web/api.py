@@ -123,7 +123,10 @@ def build_api(
             pending = len(ReviewsRepo(ctx, conn).list("pending"))
             questions = len(actions.pending_questions(ctx, conn))
         job = runner.status()
+        from jobagent.web.setup import setup_items
+
         return {
+            "setup": setup_items(plain_ctx()),
             "review": pending,
             "questions": questions,
             "matches": counts.get("NEEDS_REVIEW", 0),
@@ -584,7 +587,7 @@ def build_api(
         from jobagent.profile.store import load_profile
         from jobagent.web import profile as pf
 
-        error, search = None, {"targets": [], "shared": {}}
+        error, search = None, {"targets": [], "never_apply_to": [], "sites": [], "experience_levels": []}
         try:
             search = pf.view(ctx)
         except ValueError as exc:
@@ -605,6 +608,7 @@ def build_api(
                 "resumes": files,
                 "uploaded": pf.resume_names(ctx),
                 "extras": pf.read_extras(ctx),
+                "render": pf.render_status(ctx),
                 "workplaces": pf.WORKPLACES,
                 "current": {"kind": cur.kind, "started_at": cur.started_at} if cur else None,
             }
@@ -623,17 +627,17 @@ def build_api(
     def profile_target(body: dict = Body(...)) -> dict[str, Any]:  # noqa: B008
         from jobagent.web import profile as pf
 
-        form = {
-            "name": str(body.get("name", "")),
-            "titles": str(body.get("titles", "")),
-            "locations": str(body.get("locations", "")),
-            "workplace_types": list(body.get("workplace_types") or []),
-            "posted_within_days": str(body.get("posted_within_days", "")),
-            "resume": str(body.get("resume", "")),
-            "enabled": "1" if body.get("enabled") else "",
-        }
-        msg = f"Job target {form['name'].strip()!r} saved. The next search uses it."
-        return profile_change(lambda: pf.save_target(ctx, str(body.get("original", "")), form), msg)
+        target = dict(body.get("target") or {})
+        msg = f"Job target {str(target.get('name', '')).strip()!r} saved. The next search uses it."
+        return profile_change(lambda: pf.save_target(ctx, str(body.get("original", "")), target), msg)
+
+    @api.post("/profile/target/enabled", **post)
+    def profile_target_enabled(body: dict = Body(...)) -> dict[str, Any]:  # noqa: B008
+        from jobagent.web import profile as pf
+
+        name, on = str(body.get("name", "")), bool(body.get("enabled"))
+        msg = f"Job target {name!r} turned {'on' if on else 'off'}."
+        return profile_change(lambda: pf.set_enabled(ctx, name, on), msg)
 
     @api.post("/profile/target/delete", **post)
     def profile_target_delete(body: dict = Body(...)) -> dict[str, Any]:  # noqa: B008
@@ -642,14 +646,12 @@ def build_api(
         name = str(body.get("name", ""))
         return profile_change(lambda: pf.delete_target(ctx, name), f"Job target {name!r} removed.")
 
-    @api.post("/profile/shared", **post)
-    def profile_shared(body: dict = Body(...)) -> dict[str, Any]:  # noqa: B008
+    @api.post("/profile/never-apply", **post)
+    def profile_never_apply(body: dict = Body(...)) -> dict[str, Any]:  # noqa: B008
         from jobagent.web import profile as pf
 
-        keys = ("locations", "posted_within_days", "exclude_companies", "exclude_keywords", "seniority", "min_salary")
-        form: dict[str, Any] = {k: str(body.get(k, "")) for k in keys}
-        form["workplace_types"] = list(body.get("workplace_types") or [])
-        return profile_change(lambda: pf.save_shared(ctx, form), "Shared search settings and rules saved.")
+        companies = body.get("companies") or []
+        return profile_change(lambda: pf.save_never_apply(ctx, companies), "Companies to never apply to saved.")
 
     @api.post("/profile/resume/upload", **post)
     async def profile_upload(file: UploadFile = File(...)) -> dict[str, Any]:  # noqa: B008
@@ -675,6 +677,23 @@ def build_api(
     @api.post("/profile/resume/render", **post)
     def profile_render() -> dict[str, Any]:
         return profile_change(lambda: runner.start("render"), "Rendering your resume from your profile (DOCX and PDF).")
+
+    @api.post("/profile/resume/edit", **post)
+    def profile_resume_edit(body: dict = Body(...)) -> dict[str, Any]:  # noqa: B008
+        from jobagent.profile.edits import EditError, edit
+
+        index = body.get("index")
+        try:
+            said = edit(
+                ctx,
+                str(body.get("section", "")),
+                body.get("value"),
+                int(index) if index is not None else None,
+                remove=bool(body.get("remove")),
+            )
+        except (EditError, ValueError) as exc:
+            return done(f"Not saved: {exc}", "bad")
+        return done(said)
 
     @api.post("/profile/approve", **post)
     def profile_approve() -> dict[str, Any]:
@@ -768,6 +787,10 @@ def build_api(
         from jobagent.core.user_settings import test_model
 
         r = test_model(plain_ctx(), role=body.get("role"), model=body.get("model"), key=body.get("key"))
+        if r.get("model") and not body.get("key"):  # a saved key: the sidebar shows a failure until it passes
+            from jobagent.web.setup import record_model_test
+
+            record_model_test(plain_ctx(), r["model"], bool(r["ok"]), r["message"])
         return done(r["message"], "good" if r["ok"] else "bad", result=r)
 
     # ------------------------------------------------------------------ Job Agent Chrome
@@ -776,8 +799,10 @@ def build_api(
     def browser_status() -> dict[str, Any]:
         from jobagent.browser.chrome import status
         from jobagent.profile.linkedin import load_linkedin
+        from jobagent.web.setup import forget_chrome
 
         synced = load_linkedin(plain_ctx())
+        forget_chrome()  # the sidebar checks again on its next poll
         return {**status(plain_ctx().app.browser.cdp_url), "profile_url": synced[0].file if synced else None}
 
     @api.post("/browser/open", **post)

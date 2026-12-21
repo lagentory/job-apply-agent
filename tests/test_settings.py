@@ -40,11 +40,28 @@ def test_settings_page_overrides_settings_toml_and_can_reset(make_user, root: Pa
     assert load_user_context("alice", root).app.run.daily_application_cap == base_cap
 
 
+def test_settings_pages_place_every_option_and_show_its_default(make_user, root: Path) -> None:
+    from jobagent.core.user_settings import PAGES, SECTIONS
+
+    placed = [k for pg in PAGES for sec in pg["sections"] for k in sec["fields"]]
+    assert [pg["id"] for pg in PAGES] == ["general", "ai", "agent", "browser", "advanced"]
+    keys = {f["key"] for s in SECTIONS for f in s["fields"]}
+    assert len(placed) == len(set(placed))  # no option on two pages
+    assert keys - set(placed) == {"resume.font", "resume.font_size", "resume.margin_in"}  # on Profile > Resume
+    ctx, _ = make_user("alice")
+    base_cap = ctx.app.run.daily_application_cap
+    save_settings(ctx, root, {"run.daily_application_cap": str(base_cap + 3)})
+    page = {f["key"]: f for s in view(load_user_context("alice", root))["sections"] for f in s["fields"]}
+    cap = page["run.daily_application_cap"]
+    assert cap["value"] == base_cap + 3 and cap["default"] == base_cap and cap["changed"]
+    assert not page["daily.weekdays_only"]["changed"]
+
+
 def test_settings_page_rejects_bad_values_and_writes_nothing(make_user, root: Path) -> None:
     ctx, _ = make_user("alice")
     with pytest.raises(SettingsError, match="whole number"):
         save_settings(ctx, root, {"run.daily_application_cap": "lots"})
-    with pytest.raises(SettingsError, match="Start at"):
+    with pytest.raises(SettingsError, match="Daily run starts at"):
         save_settings(ctx, root, {"daily.at": "25:99"})
     with pytest.raises(SettingsError, match="shortest pause"):
         save_settings(ctx, root, {"run.min_action_delay_s": "9", "run.max_action_delay_s": "3"})
@@ -226,3 +243,37 @@ def test_new_installs_start_careful(root: Path) -> None:
     app = load_app_settings(root)
     assert app.run.daily_application_cap == 5 and app.apply.auto_approve_above == 0
     assert app.run.mode != "auto" and app.daily.max_cost_usd <= 1.0
+
+
+def test_resume_page_edits_are_corrections_that_survive_a_reimport(synced) -> None:
+    from jobagent.profile.edits import EditError, edit
+    from jobagent.profile.store import rebuild_profile
+
+    ctx = synced
+    # change a resume entry: saved as an update, the rest of the entry kept
+    northwind = load_profile(ctx).experience[0].model_dump()
+    edit(ctx, "experience", {**northwind, "bullets": ["Designed services.", "Led a team of 6."]}, 0)
+    # add an entry, then edit and remove what was added (changes the add, leaves no trace)
+    edit(ctx, "experience", {"company": "Globex", "title": "Consultant", "start": "2014", "end": "2015"})
+    added = len(load_profile(ctx).experience) - 1
+    assert load_profile(ctx).experience[added].company == "Globex"
+    edit(ctx, "experience", {"company": "Globex", "title": "Senior Consultant", "start": "2014"}, added)
+    assert load_profile(ctx).experience[added].title == "Senior Consultant"
+    # remove an entry that came from the resume
+    edit(ctx, "experience", None, 1, remove=True)
+    # skills as a whole list; headline
+    edit(ctx, "skills", ["Python", "Kafka", "Go"])
+    edit(ctx, "headline", "Principal Architect")
+    with pytest.raises(EditError, match="Company"):
+        edit(ctx, "experience", {"company": "", "title": "X"})
+
+    rebuilt, _ = rebuild_profile(ctx)  # what a re-import of the same resume gives
+    p = load_profile(ctx)
+    for prof in (p, rebuilt):
+        assert [e.company for e in prof.experience] == ["Northwind", "Globex"]
+        assert prof.experience[0].bullets == ["Designed services.", "Led a team of 6."]
+        assert prof.experience[1].title == "Senior Consultant"
+        assert prof.skills == ["Python", "Kafka", "Go"] and prof.headline == "Principal Architect"
+    assert list(ctx.paths.root.glob("profile_extras.yaml.bak-*"))  # backups kept
+    edit(ctx, "experience", None, 1, remove=True)  # removing your own addition leaves no add entry
+    assert "add" not in (yaml.safe_load((ctx.paths.root / "profile_extras.yaml").read_text(encoding="utf-8")) or {})

@@ -18,7 +18,15 @@ export interface Session {
   cap: number;
 }
 
+export interface SetupItem {
+  key: string;
+  text: string;
+  to: string;
+  fix: string;
+}
+
 export interface Nav {
+  setup?: { profile: SetupItem[]; settings: SetupItem[] };
   review: number;
   questions: number;
   matches: number;
@@ -317,15 +325,29 @@ export interface Reports {
   }[];
 }
 
+export interface TargetPlace {
+  name: string;
+  geo_id?: string;
+  workplace_types: string[] | null; // null = any
+}
+
 export interface Target {
   name: string;
   enabled: boolean;
-  titles: string;
-  locations: string;
-  workplace_types: string[];
-  posted_within_days: string | number;
-  resume: string;
-  implicit: boolean;
+  site: string;
+  titles: string[];
+  locations: TargetPlace[];
+  posted_within_days: number | null;
+  linkedin: { easy_apply_only: boolean; experience: string[] };
+  skip: { words: string[]; min_salary: number | null };
+  resume: string | null;
+}
+
+export interface JobSite {
+  id: string;
+  label: string;
+  ready: boolean;
+  note?: string;
 }
 
 export interface Profile {
@@ -355,15 +377,9 @@ export interface Profile {
   };
   search: {
     targets: Target[];
-    shared: {
-      locations: string;
-      workplace_types: string[];
-      posted_within_days: string | number;
-      exclude_companies: string;
-      exclude_keywords: string;
-      seniority: string;
-      min_salary: string | number;
-    };
+    never_apply_to: string[];
+    sites: JobSite[];
+    experience_levels: string[];
   };
   error: string | null;
   resumes: {

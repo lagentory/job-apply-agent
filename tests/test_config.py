@@ -89,7 +89,7 @@ def test_app_settings_and_preferences(root: Path, make_user) -> None:
     assert app.pricing["anthropic/claude-opus-5-5"].input == 4.0
     ctx, _ = make_user("default")
     prefs = load_preferences(ctx.paths.preferences)
-    assert prefs.search.easy_apply_only is True
+    assert prefs.targets[0].linkedin.easy_apply_only is True and prefs.never_apply_to == []
     assert prefs.fixed_answers["gender"] == "Decline to answer"
 
 

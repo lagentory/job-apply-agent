@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { useAction, useNav } from "@/lib/hooks";
 import { fast } from "@/lib/motion";
-import { DARK_STYLES, setPrefs } from "@/lib/prefs";
+import { setPrefs, THEMES } from "@/lib/prefs";
 import { Kbd } from "./ui";
 
 const PAGES = [
@@ -24,7 +24,9 @@ const PAGES = [
 
 export function CommandMenu() {
   const [open, setOpen] = useState(false);
-  const [ask, setAsk] = useState<null | { label: string; run: () => void }>(null);
+  const [ask, setAsk] = useState<null | { label: string; run: () => void }>(
+    null,
+  );
   const navigate = useNavigate();
   const nav = useNav();
   const daily = useAction(() => "/run/daily", { refresh: [["today"]] });
@@ -93,7 +95,10 @@ export function CommandMenu() {
                   >
                     Yes, start it
                   </button>
-                  <button className="h-8 rounded-btn px-3 text-[13px] text-text2 hover:bg-surface2" onClick={() => setAsk(null)}>
+                  <button
+                    className="h-8 rounded-btn px-3 text-[13px] text-text2 hover:bg-surface2"
+                    onClick={() => setAsk(null)}
+                  >
                     Cancel
                   </button>
                 </div>
@@ -106,7 +111,9 @@ export function CommandMenu() {
                   className="h-12 w-full border-b border-border bg-transparent px-4 text-[15px] outline-none placeholder:text-muted"
                 />
                 <Command.List className="max-h-[360px] overflow-y-auto p-2 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:text-[11.5px] [&_[cmdk-group-heading]]:text-muted">
-                  <Command.Empty className="px-3 py-6 text-center text-muted">Nothing found.</Command.Empty>
+                  <Command.Empty className="px-3 py-6 text-center text-muted">
+                    Nothing found.
+                  </Command.Empty>
                   <Command.Group heading="Go to">
                     {PAGES.map(([to, name]) => (
                       <Item key={to} onSelect={() => go(to)}>
@@ -118,7 +125,11 @@ export function CommandMenu() {
                     {!running && !stopped && (nav.data?.review ?? 0) >= 0 && (
                       <Item
                         onSelect={() =>
-                          setAsk({ label: "Send every application you approved? Each is sent only if the form still matches.", run: () => send.mutate() })
+                          setAsk({
+                            label:
+                              "Send every application you approved? Each is sent only if the form still matches.",
+                            run: () => send.mutate(),
+                          })
                         }
                       >
                         Send approved now
@@ -128,7 +139,8 @@ export function CommandMenu() {
                       <Item
                         onSelect={() =>
                           setAsk({
-                            label: "Start the daily run now? It finds and matches jobs, sends what you approved and prepares new reviews.",
+                            label:
+                              "Start the daily run now? It finds and matches jobs, sends what you approved and prepares new reviews.",
                             run: () => daily.mutate(),
                           })
                         }
@@ -137,19 +149,24 @@ export function CommandMenu() {
                       </Item>
                     )}
                     {stopped ? (
-                      <Item onSelect={() => (resume.mutate(), close())}>Resume the agent</Item>
+                      <Item onSelect={() => (resume.mutate(), close())}>
+                        Resume the agent
+                      </Item>
                     ) : (
-                      <Item onSelect={() => (pause.mutate(), close())}>Pause the agent</Item>
+                      <Item onSelect={() => (pause.mutate(), close())}>
+                        Pause the agent
+                      </Item>
                     )}
                   </Command.Group>
                   <Command.Group heading="Appearance">
-                    <Item onSelect={() => (setPrefs({ appearance: "light" }), close())}>Light theme</Item>
-                    {DARK_STYLES.map((d) => (
-                      <Item key={d.id} onSelect={() => (setPrefs({ appearance: "dark", dark: d.id }), close())}>
-                        {d.name} <span className="text-muted">· {d.note}</span>
+                    {THEMES.map((t) => (
+                      <Item
+                        key={t.id}
+                        onSelect={() => (setPrefs({ theme: t.id }), close())}
+                      >
+                        Theme: {t.name}
                       </Item>
                     ))}
-                    <Item onSelect={() => (setPrefs({ appearance: "system" }), close())}>Match system</Item>
                   </Command.Group>
                 </Command.List>
                 <div className="flex gap-3 border-t border-border px-4 py-2 text-[11.5px] text-muted">
@@ -172,7 +189,13 @@ export function CommandMenu() {
   );
 }
 
-function Item({ children, onSelect }: { children: React.ReactNode; onSelect: () => void }) {
+function Item({
+  children,
+  onSelect,
+}: {
+  children: React.ReactNode;
+  onSelect: () => void;
+}) {
   return (
     <Command.Item
       onSelect={onSelect}

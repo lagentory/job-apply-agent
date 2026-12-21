@@ -22,6 +22,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from jobagent.config import (
+    SETTINGS_TEMPLATE,
     AppSettings,
     _deep_merge,
     load_app_settings,
@@ -209,7 +210,7 @@ SECTIONS: list[dict[str, Any]] = [
                 "help": "Your time zone: 'today', the start time and working hours follow it. Empty: your "
                 "browser's zone is filled in the first time you open the app.",
             },
-            {"key": "daily.at", "label": "Start at", "kind": "time", "help": "In your time zone."},
+            {"key": "daily.at", "label": "Daily run starts at", "kind": "time", "help": "In your time zone."},
             {"key": "daily.weekdays_only", "label": "Weekdays only", "kind": "bool"},
             {
                 "key": "daily.jitter_minutes",
@@ -226,7 +227,7 @@ SECTIONS: list[dict[str, Any]] = [
                 "min": 0,
                 "help": "0 = skip searching.",
             },
-            {"key": "daily.discover_max_pages", "label": "Search result pages per search", "kind": "int", "min": 1},
+            {"key": "daily.discover_max_pages", "label": "Result pages per daily search", "kind": "int", "min": 1},
             {"key": "daily.prepare_limit", "label": "Applications prepared per run", "kind": "int", "min": 0},
             {
                 "key": "daily.auto_prepare_minutes",
@@ -415,7 +416,128 @@ SECTIONS: list[dict[str, Any]] = [
     },
 ]
 
-# Model roles and keys (settings.env). Keys are write-only on the page: they are never sent back in full.
+# How the Settings page is laid out (docs/workflow/20-profile-settings-redesign.md §3): five pages, each a list of
+# options. The first four hold what most people change; every fine-tuning option is on Advanced, under a small
+# heading. Appearance, models and keys, and Job Agent Chrome are drawn by the page itself. resume.* lives on
+# Profile > Resume.
+PAGES: list[dict[str, Any]] = [
+    {
+        "id": "general",
+        "label": "General",
+        "about": "How the app looks, when the agent works, and when it tells you.",
+        "sections": [
+            {
+                "title": "Schedule",
+                "fields": [
+                    "daily.time_zone",
+                    "agent.hours",
+                    "agent.enabled",
+                    "daily.at",
+                    "daily.weekdays_only",
+                    "daily.jitter_minutes",
+                ],
+            },
+            {"title": "Notifications", "fields": ["notify.channels", "notify.when"]},
+        ],
+    },
+    {
+        "id": "ai",
+        "label": "AI models",
+        "about": "The models the agent uses, the accounts that pay for them, and what it may spend.",
+        "sections": [
+            {
+                "title": "Spending",
+                "fields": ["daily.max_cost_usd", "agent.budget_reserve_usd", "daily.bench_max_cost_usd"],
+            }
+        ],
+    },
+    {
+        "id": "agent",
+        "label": "Agent",
+        "about": "How many applications go out, which need you, how it searches, and what is made for each job.",
+        "sections": [
+            {
+                "title": "Applying",
+                "fields": [
+                    "run.mode",
+                    "run.daily_application_cap",
+                    "apply.auto_approve_above",
+                    "apply.approval_expiry_days",
+                    "agent.retry_failed",
+                ],
+            },
+            {"title": "Review", "fields": ["daily.review_target", "matching.apply_threshold"]},
+            {
+                "title": "Answers",
+                "fields": ["qa.auto_confidence", "qa.memory_similarity", "apply.allow_generated_text_auto"],
+            },
+            {
+                "title": "Searching",
+                "fields": [
+                    "agent.search_cooldown_minutes",
+                    "agent.max_searches_per_day",
+                    "agent.max_search_pages",
+                    "daily.discover_max_pages",
+                    "daily.discover_limit",
+                ],
+            },
+            {
+                "title": "Tailoring",
+                "fields": [
+                    "tailoring.enabled",
+                    "tailoring.cover_letter",
+                    "tailoring.max_bullets_per_role",
+                    "tailoring.file_suffix",
+                    "daily.tailor_limit",
+                ],
+            },
+        ],
+    },
+    {
+        "id": "browser",
+        "label": "Browser",
+        "about": "The Chrome window the agent works in, and how fast it moves there.",
+        "sections": [
+            {
+                "title": "Pacing",
+                "fields": [
+                    "run.min_action_delay_s",
+                    "run.max_action_delay_s",
+                    "browser.navigation_timeout_s",
+                    "daily.chrome_wait_minutes",
+                ],
+            },
+        ],
+    },
+    {
+        "id": "advanced",
+        "label": "Advanced",
+        "about": "Fine-tuning. The defaults work for most people; Reset puts any option back.",
+        "sections": [
+            {
+                "title": "Keeping a backlog",
+                "fields": [
+                    "daily.review_floor_min",
+                    "agent.backlog_target",
+                    "agent.backlog_max_age_days",
+                    "agent.wide_search_days",
+                ],
+            },
+            {
+                "title": "Daily run",
+                "fields": [
+                    "daily.prepare_limit",
+                    "daily.auto_prepare_minutes",
+                    "daily.auto_prepare_hours",
+                    "daily.learn_after_labels",
+                    "daily.bench_weekday",
+                ],
+            },
+        ],
+    },
+]
+
+
 MODEL_FIELDS: list[Field] = [
     {"key": "JOBAGENT_LLM_JUDGE", "label": "Main model", "help": "Matching, answers, tailoring. provider/model"},
     {"key": "JOBAGENT_LLM_FAST", "label": "Fast model", "help": "Classifying questions. provider/model"},
@@ -494,16 +616,37 @@ def mask(value: str) -> str:
     return "set" if len(value) < 10 else f"set, ends in …{value[-4:]}"
 
 
+def default_settings(ctx: UserContext) -> AppSettings:
+    """What the agent runs with when nothing is changed on the Settings page: data/config/settings.toml, else
+    the shipped template, then the code's defaults. Reset on the page returns an option to this."""
+    for candidate in (ctx.data_dir / "config" / "settings.toml", SETTINGS_TEMPLATE):
+        if candidate.is_file():
+            data = tomllib.loads(candidate.read_text(encoding="utf-8"))
+            break
+    else:
+        data = {}
+    if os.environ.get("JOBAGENT_CDP_URL"):
+        data = _deep_merge(data, {"browser": {"cdp_url": os.environ["JOBAGENT_CDP_URL"]}})
+    return AppSettings.model_validate(data)
+
+
 def view(ctx: UserContext) -> dict[str, Any]:
     """Everything the Settings page shows. Secrets only as 'set, ends in …abcd'."""
     effective = ctx.app.model_dump(mode="json")
+    defaults = default_settings(ctx).model_dump(mode="json")
     overrides = read_overrides(ctx)
     sections = []
     for section in SECTIONS:
         fields = []
         for f in section["fields"]:
             value = _get(effective, f["key"])
-            item = {**f, "value": "" if value is None else value, "changed": _get(overrides, f["key"]) is not None}
+            default = _get(defaults, f["key"])
+            item = {
+                **f,
+                "value": "" if value is None else value,
+                "default": "" if default is None else default,
+                "changed": _get(overrides, f["key"]) is not None,
+            }
             if f["key"] == "daily.time_zone" and not value:
                 zone, where = time_zone_source("")
                 item["help"] = (
@@ -532,6 +675,7 @@ def view(ctx: UserContext) -> dict[str, Any]:
         keys.append({**f, "status": shown, "source": source(f["key"]), "changed": f["key"] in page_env})
     read_only = [{"key": k, "label": label, "value": os.environ.get(k, "")} for k, label in READ_ONLY_ENV]
     return {
+        "pages": PAGES,
         "sections": sections,
         "models": models,
         "keys": keys,

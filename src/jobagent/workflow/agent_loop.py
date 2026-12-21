@@ -47,12 +47,17 @@ PAUSED, OUTSIDE_HOURS, DAILY_RUN, BUSY, NEEDS_YOU, CHROME, GOAL_MET, BUDGET = (
     "budget",
 )
 WAIT_YOU, EXHAUSTED, IDLE, OFF, SETUP = "wait_you", "exhausted", "idle", "off", "setup"
+COOLDOWN = "cooldown"  # LinkedIn asked to slow down: browser work waits, then resumes by itself
 # waits that are your move: shown as "waiting for you" and notified (once per kind per day)
 YOUR_MOVE = {PAUSED, NEEDS_YOU, CHROME, WAIT_YOU, SETUP}
 
 BROWSER_ACTIONS = {SEND, PREPARE, RETRY, SEARCH}
 STALL_MINUTES = 30  # an action that failed or changed nothing is not repeated for this long
 WAIT_YOU_S = 300  # re-check this often while waiting on you
+# After a sign-in wall / checkpoint / CAPTCHA, try the browser again by itself after this many minutes (doubling
+# each time it is still there, up to the max), in case you fixed it in Job Agent Chrome without pressing anything.
+NEEDS_YOU_RETRY_MIN, NEEDS_YOU_RETRY_MAX = 30, 240
+EXIT_NEEDS_YOU, EXIT_COOLING = 2, 3  # command exit codes (cli.py)
 IDLE_S = 1800
 
 # Cost estimates when there is no history yet (USD). Your own recent averages replace them (estimates()).
@@ -94,6 +99,8 @@ class Observation:
     daily_running: bool = False
     busy: str | None = None  # something you started is running
     needs_you: str | None = None  # LinkedIn sign-in / checkpoint / CAPTCHA (until you clear it)
+    cooldown_until: str | None = None  # LinkedIn asked to slow down: no browser work before this (UTC ISO)
+    cooldown_reason: str = ""
     setup: str | None = None  # model settings still to set (Settings page); nothing that needs a model can run
     chrome_up: bool = True
     approved_unsent: int = 0
@@ -166,14 +173,19 @@ def decide(o: Observation, s: AgentSettings, now_utc: datetime) -> Decision:
     if o.busy:
         return Decision(BUSY, f"{o.busy} is running; the next step comes after it.", wait_s=WAIT_YOU_S)
     if o.needs_you:
-        return Decision(NEEDS_YOU, f"LinkedIn needs you: {o.needs_you}", wait_s=WAIT_YOU_S)
+        return Decision(
+            NEEDS_YOU,
+            f"LinkedIn needs you: {o.needs_you}. Fix it in Job Agent Chrome; the agent also tries again by itself.",
+            wait_s=WAIT_YOU_S,
+        )
     goal_met = o.sent_today >= o.cap
     stock_need = max(0, s.backlog_target - o.stock) if s.backlog_target else 0
     if goal_met and not stock_need:
         return Decision(GOAL_MET, f"Goal met: {goal}.", wait_s=max(60, o.seconds_to_hours) or IDLE_S)
     stock_note = f"{o.stock} good job(s) in stock of {s.backlog_target}"
 
-    browser_ok = o.chrome_up
+    cooling = bool(o.cooldown_until and _utc(o.cooldown_until) > now_utc)
+    browser_ok = o.chrome_up and not cooling
     # 0. a change since the last safety check: check before sending (sends never go out unchecked)
     if not goal_met and o.gate_stale and o.approved_unsent and not stalled(CHECK) and left > 0:
         return Decision(CHECK, "Something changed since the last safety check: checking it before sending.")
@@ -203,6 +215,21 @@ def decide(o: Observation, s: AgentSettings, now_utc: datetime) -> Decision:
                 + ".",
                 ["--limit", str(n), "--max-cost", f"{spendable:.2f}"],
             )
+    if cooling:
+        # not yours to fix: do the work that needs no browser, then wait out the pause
+        if o.labels_due and not stalled(LEARN) and fits(LEARN, 1):
+            return Decision(LEARN, "LinkedIn asked for a pause; meanwhile re-learning the Matcher from your decisions.")
+        if o.gate_stale and not stalled(CHECK) and fits(CHECK, 1):
+            return Decision(CHECK, "LinkedIn asked for a pause; meanwhile running the safety check.")
+        if o.unkeyed and not stalled(TIDY) and fits(TIDY, 1):
+            return Decision(TIDY, f"LinkedIn asked for a pause; meanwhile typing {o.unkeyed} new answer(s) of yours.")
+        until = _utc(o.cooldown_until)
+        why = f" ({o.cooldown_reason})" if o.cooldown_reason else ""
+        return Decision(
+            COOLDOWN,
+            f"LinkedIn asked to slow down{why}. Browser work resumes by itself at {until.astimezone():%H:%M} ({goal}).",
+            wait_s=int(max(60, (until - now_utc).total_seconds() + 5)),
+        )
     if not browser_ok:
         return Decision(CHROME, "Job Agent Chrome isn't reachable: open it from the desktop icon.", wait_s=WAIT_YOU_S)
     # 3. fill Review
@@ -476,6 +503,11 @@ def observe(
         base_pages=ctx.app.daily.discover_max_pages,
     )
     o.seconds_to_hours = _seconds_to_hours(s.hours, now)
+    with contextlib.suppress(Exception):
+        from jobagent.browser import cooldown
+
+        if c := cooldown.active(ctx.paths.root):
+            o.cooldown_until, o.cooldown_reason = c["until"], str(c.get("reason") or "")
     o.daily_running = o.daily_running or daily_due(ctx, conn, now, day)
     o.approved_unsent = conn.execute(
         "SELECT COUNT(DISTINCT r.job_id) FROM reviews r JOIN jobs j ON j.user_id = r.user_id AND j.job_id = r.job_id "
@@ -512,7 +544,7 @@ def observe(
     o.searches_today, o.targets = search_history(ctx, conn, day)
     o.cost = estimates(conn, uid)
     o.stalled = stalls(conn, uid, datetime.now(UTC))
-    if o.in_hours and not (o.paused or o.daily_running or busy or needs_you):
+    if o.in_hours and not (o.paused or o.daily_running or busy or needs_you or o.cooldown_until):
         o.chrome_up = chrome_up()
     return o
 
@@ -618,6 +650,8 @@ class AgentLoop:
         self.last: dict[str, Any] | None = None  # the last decision (for the panel)
         self.next_at: datetime | None = None
         self.needs_you: str | None = None  # set when a command stopped on LinkedIn; cleared by step_now()
+        self.needs_you_at: datetime | None = None  # when it was set (UTC)
+        self.needs_you_strikes = 0  # stops in a row; each one waits longer before trying again
         self.notified: set[tuple[str, str]] = set()
         self._lock = threading.Lock()
 
@@ -660,6 +694,8 @@ class AgentLoop:
         with self._lock:
             if self.current is not None:
                 return WAIT_YOU_S  # an action of ours is still going; its end wakes us
+            if self.needs_you and self.needs_you_at and datetime.now(UTC) >= self.needs_you_retry_at():
+                self.needs_you = None  # try the browser again: you may have fixed it without pressing anything
             from jobagent.memory.db import connect
 
             conn = connect(ctx.db_path)
@@ -687,6 +723,10 @@ class AgentLoop:
                 return WAIT_YOU_S
             finally:
                 conn.close()
+
+    def needs_you_retry_at(self) -> datetime:
+        minutes = min(NEEDS_YOU_RETRY_MAX, NEEDS_YOU_RETRY_MIN * 2 ** max(0, self.needs_you_strikes - 1))
+        return (self.needs_you_at or datetime.now(UTC)) + timedelta(minutes=minutes)
 
     # -- internals
 
@@ -729,9 +769,15 @@ class AgentLoop:
             after = self._observe(conn)
             cost = max(0.0, after.spent - turn.spent_before)
             detail: dict[str, Any] = {"exit": returncode}
-            if returncode == 2:
+            if returncode == EXIT_COOLING:
+                result = "cooling"  # the command recorded the pause; the next turn sees it
+                detail["note"] = _last_line(log_tail)[:200]
+            elif returncode == EXIT_NEEDS_YOU:
                 result = "needs_you"
                 self.needs_you = _last_line(log_tail) or "a sign-in, checkpoint or CAPTCHA"
+                self.needs_you_at = datetime.now(UTC)
+                self.needs_you_strikes += 1
+                detail["retry_at"] = self.needs_you_retry_at().isoformat(timespec="seconds")
             elif returncode != 0:
                 result = "failed"
                 detail["error"] = _last_line(log_tail)[:200]
@@ -739,6 +785,12 @@ class AgentLoop:
                 result = "no_progress"
             else:
                 result = "ok"
+            if returncode == 0 and turn.decision.action in BROWSER_ACTIONS:
+                self.needs_you_strikes = 0  # LinkedIn works again: forget past stops and pauses
+                with contextlib.suppress(Exception):
+                    from jobagent.browser import cooldown
+
+                    cooldown.clear(ctx.paths.root)
             if turn.decision.action == SEARCH:
                 detail.update(_search_stats(conn, ctx.user_id))
             if turn.decision.action in (PREPARE, RETRY):

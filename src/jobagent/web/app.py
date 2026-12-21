@@ -9,6 +9,7 @@ request opens its own SQLite connection.
 
 from __future__ import annotations
 
+import logging
 import secrets
 import threading
 from collections.abc import Iterator
@@ -25,6 +26,8 @@ from jobagent.memory.db import connect
 from jobagent.web import queries
 from jobagent.web.actions import Runner, Spawn
 from jobagent.web.api import build_api
+
+log = logging.getLogger("jobagent.web")
 
 SPA = Path(__file__).parent / "spa"  # the React app, built from web-ui/ (npm run build, or the Docker build)
 STATUS_NAMES = {
@@ -60,6 +63,13 @@ def create_app(
     """The web UI: / opens the React app; the JSON API is under /api. daily_schedule: start the daily run at
     daily.at from this process (off with `jobagent ui --no-daily` when `jobagent worker` runs it instead)."""
     ctx = LiveContext(user_id, root)  # the Settings page reloads it in place
+    try:
+        from jobagent.web.profile import migrate_file
+
+        if migrate_file(ctx):  # old shared search/rules blocks -> per-target (docs/workflow/20 §1); keeps a backup
+            log.info("preferences.yaml converted to per-target job targets")
+    except Exception as exc:  # noqa: BLE001  a broken file is reported on the Profile page instead
+        log.warning("preferences.yaml not converted: %s", exc)
     app = FastAPI(title="Job Agent", docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
     token = secrets.token_urlsafe(24)

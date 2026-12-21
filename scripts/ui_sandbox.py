@@ -202,7 +202,7 @@ if __name__ == "__main__":
     folder = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(tempfile.gettempdir()) / "jobagent-ui-sandbox"
     seed(folder)
     print("Sandbox UI: http://localhost:8799/app/  (made-up data in", folder, ")")
-    app = create_app("demo", folder, spawn=no_spawn, new_ui=True)
+    app = create_app("demo", folder, spawn=no_spawn)
     # the agent loop on made-up data: its "commands" end at once and change nothing (docs/workflow/16-agent-loop.md)
     agent = app.state.runner.agent
     agent.ctx.app.agent.hours = "00:00-23:59"

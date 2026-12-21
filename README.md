@@ -158,7 +158,7 @@ Prefer Docker? See [Running with Docker](docs/user-manual.md#running-with-docker
 
 The **[user manual](docs/user-manual.md)** covers everything you configure, all in the web app:
 
-- **Models and API key** (Settings → Models and keys), with a Test button.
+- **Models and API key** (Settings → AI models: + the provider, paste the key, Test).
 - **Your profile from your resume** (Profile → Resume), and comparing it with your LinkedIn profile.
 - **Job targets** (Profile → Job targets): titles, places, workplace types, and a resume for each target.
 - **Limits and settings:** applications per day, daily model budget, auto-approve score, working hours.

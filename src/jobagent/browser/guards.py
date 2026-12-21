@@ -12,6 +12,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import StrEnum
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -81,15 +82,94 @@ def detect(url: str, html: str = "", text: str = "", status: int | None = None) 
         return Detection(PageState.CHECKPOINT, f"security checkpoint {path}")
     if _CAPTCHA_FRAME.search(html):
         return Detection(PageState.CAPTCHA, "CAPTCHA frame on page")
-    m = _CHECKPOINT_TEXT.search(text)
-    if m:
-        return Detection(PageState.CHECKPOINT, f"page says {m.group(0)!r}")
-    m = _RATE_LIMIT_TEXT.search(text)
-    if m:
-        return Detection(PageState.RATE_LIMITED, f"page says {m.group(0)!r}")
+    outside = None  # the page's own text, without forms and job descriptions (computed only when needed)
+    for pattern, state in ((_CHECKPOINT_TEXT, PageState.CHECKPOINT), (_RATE_LIMIT_TEXT, PageState.RATE_LIMITED)):
+        m = pattern.search(text)
+        if not m:
+            continue
+        # A job's description or an application question can quote these words ("...rejects calls with 'Too Many
+        # Requests' (HTTP 429)"). Only LinkedIn's own message counts: the words must also be outside forms and
+        # job descriptions.
+        if html:
+            outside = page_text_outside_forms(html) if outside is None else outside
+            if not pattern.search(outside):
+                continue
+        return Detection(state, f"page says {m.group(0)!r}")
     if _LOGIN_FORM.search(html):
         return Detection(PageState.LOGIN_WALL, "sign-in form on page")
     return Detection(PageState.OK)
+
+
+# Elements whose text is written by employers or by you, never by LinkedIn about the session.
+_CONTENT_TAGS = {"form", "label", "legend", "textarea", "select", "option", "input", "script", "style", "template"}
+_CONTENT_CLASSES = (
+    "jobs-description",
+    "jobs-box__html-content",
+    "jobs-easy-apply-form",
+    "fb-dash-form-element",
+    "jobs-easy-apply-content",
+    "show-more-less-html",
+)
+_FIELD_ROLES = {"textbox", "combobox", "listbox", "radiogroup", "group", "checkbox", "radio", "spinbutton"}
+_VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+
+
+class _OutsideForms(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.depth = 0  # >0 while inside content to ignore
+        self.stack: list[bool] = []  # per open element: did it start an ignored region
+        self.alert = 0  # >0 inside role=alert / feedback (LinkedIn's own messages, kept even inside a form)
+        self.alerts: list[bool] = []
+        self.parts: list[str] = []
+        self.field_names: list[str] = []  # each form field's accessible name: the question's own words
+
+    def _field_name(self, tag: str, a: dict[str, str | None]) -> None:
+        role = a.get("role") or ""
+        if tag in ("input", "textarea", "select") or role in _FIELD_ROLES:
+            for key in ("aria-label", "placeholder"):
+                if a.get(key):
+                    self.field_names.append(" ".join(str(a[key]).split()))
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        a = dict(attrs)
+        cls = a.get("class") or ""
+        is_alert = a.get("role") == "alert" or "artdeco-inline-feedback" in cls or "artdeco-toast" in cls
+        self._field_name(tag, a)
+        if tag in _VOID:
+            return
+        ignored = tag in _CONTENT_TAGS or any(c in cls for c in _CONTENT_CLASSES)
+        self.stack.append(ignored)
+        self.alerts.append(is_alert)
+        self.depth += ignored
+        self.alert += is_alert
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in _VOID or not self.stack:
+            return
+        self.depth -= self.stack.pop()
+        self.alert -= self.alerts.pop()
+
+    def handle_data(self, data: str) -> None:
+        if self.depth == 0 or self.alert > 0:
+            self.parts.append(data)
+
+
+def page_text_outside_forms(html: str) -> str:
+    """The page's text without forms, questions and job descriptions (LinkedIn's alerts inside forms are kept)."""
+    parser = _OutsideForms()
+    try:
+        parser.feed(html)
+        parser.close()
+    except Exception:  # noqa: BLE001  malformed HTML: fall back to judging the whole page
+        return html
+    text = " ".join("".join(parser.parts).split())
+    # LinkedIn's Easy Apply has no <form>/<label> tags and scrambled class names; a question shows as plain text
+    # beside its field, in the same words as the field's name. Take those words out.
+    for name in sorted(set(parser.field_names), key=len, reverse=True):
+        if len(name) >= 12:
+            text = text.replace(name, " ")
+    return text
 
 
 def is_member_page(url: str) -> bool:

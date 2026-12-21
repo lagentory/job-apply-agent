@@ -1,9 +1,15 @@
-import { createRootRoute, createRoute, createRouter, redirect } from "@tanstack/react-router";
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  redirect,
+} from "@tanstack/react-router";
 import { Shell } from "./components/Shell";
 import { ApplicationPage, ApplicationsPage } from "./pages/Applications";
 import { MatchesPage } from "./pages/Matches";
 import { NotFound } from "./pages/NotFound";
-import { ProfileResumePage, ProfileTargetsPage } from "./pages/Profile";
+import { ProfileResumePage } from "./pages/ProfileResume";
+import { ProfileTargetsPage } from "./pages/ProfileTargets";
 import { ProfileAnswersPage } from "./pages/ProfileAnswers";
 import { SettingsPage } from "./pages/Settings";
 import { QuestionsPage } from "./pages/Questions";
@@ -22,7 +28,9 @@ const routes = [
     getParentRoute: () => root,
     path: "/matches",
     validateSearch: (s: Record<string, unknown>) => ({
-      status: ["NEEDS_REVIEW", "MATCHED", "SKIPPED"].includes(str(s.status)) ? str(s.status) : "NEEDS_REVIEW",
+      status: ["NEEDS_REVIEW", "MATCHED", "SKIPPED"].includes(str(s.status))
+        ? str(s.status)
+        : "NEEDS_REVIEW",
       sort: str(s.sort) === "newest" ? "newest" : "score",
     }),
     component: MatchesPage,
@@ -30,18 +38,36 @@ const routes = [
   createRoute({
     getParentRoute: () => root,
     path: "/reviews",
-    validateSearch: (s: Record<string, unknown>) => ({ status: str(s.status, "pending") }),
+    validateSearch: (s: Record<string, unknown>) => ({
+      status: str(s.status, "pending"),
+    }),
     component: ReviewsPage,
   }),
-  createRoute({ getParentRoute: () => root, path: "/reviews/$id", component: ReviewPage }),
-  createRoute({ getParentRoute: () => root, path: "/questions", component: QuestionsPage }),
+  createRoute({
+    getParentRoute: () => root,
+    path: "/reviews/$id",
+    component: ReviewPage,
+  }),
+  createRoute({
+    getParentRoute: () => root,
+    path: "/questions",
+    component: QuestionsPage,
+  }),
   createRoute({
     getParentRoute: () => root,
     path: "/applications",
-    validateSearch: (s: Record<string, unknown>) => ({ status: str(s.status), q: str(s.q), every: s.every === true || s.every === "1" }),
+    validateSearch: (s: Record<string, unknown>) => ({
+      status: str(s.status),
+      q: str(s.q),
+      every: s.every === true || s.every === "1",
+    }),
     component: ApplicationsPage,
   }),
-  createRoute({ getParentRoute: () => root, path: "/applications/$id", component: ApplicationPage }),
+  createRoute({
+    getParentRoute: () => root,
+    path: "/applications/$id",
+    component: ApplicationPage,
+  }),
   createRoute({
     getParentRoute: () => root,
     path: "/runs",
@@ -64,10 +90,31 @@ const routes = [
       throw redirect({ to: "/profile/targets" });
     },
   }),
-  createRoute({ getParentRoute: () => root, path: "/profile/targets", component: ProfileTargetsPage }),
-  createRoute({ getParentRoute: () => root, path: "/profile/resume", component: ProfileResumePage }),
-  createRoute({ getParentRoute: () => root, path: "/profile/answers", component: ProfileAnswersPage }),
-  createRoute({ getParentRoute: () => root, path: "/settings", component: SettingsPage }),
+  createRoute({
+    getParentRoute: () => root,
+    path: "/profile/targets",
+    component: ProfileTargetsPage,
+  }),
+  createRoute({
+    getParentRoute: () => root,
+    path: "/profile/resume",
+    component: ProfileResumePage,
+  }),
+  createRoute({
+    getParentRoute: () => root,
+    path: "/profile/answers",
+    component: ProfileAnswersPage,
+  }),
+  createRoute({
+    getParentRoute: () => root,
+    path: "/settings",
+    component: SettingsPage,
+  }),
+  createRoute({
+    getParentRoute: () => root,
+    path: "/settings/$page",
+    component: SettingsPage,
+  }),
 ];
 
 export const router = createRouter({

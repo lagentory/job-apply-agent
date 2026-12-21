@@ -58,8 +58,12 @@ export function TodayPage() {
     <>
       {lr?.status === "blocked" && (
         <div className="mb-4 flex items-center gap-3 rounded-card bg-bad-soft px-4 py-2.5 text-bad">
-          <AlertTriangle size={16} /> LinkedIn needs you: {lr.stats.message}.
-          Fix it in Job Agent Chrome by hand, then run again.
+          <AlertTriangle size={16} /> LinkedIn needs you:{" "}
+          {String(lr.stats.message ?? "").replace(
+            /^LinkedIn needs you:\s*/,
+            "",
+          )}
+          . Fix it in Job Agent Chrome; the agent tries again by itself too.
         </div>
       )}
       <PageHeader
@@ -369,6 +373,8 @@ export function RunPanel({ job }: { job: RunJob }) {
           <Pill tone="good">finished</Pill>
         ) : job.returncode === 2 ? (
           <Pill tone="bad">LinkedIn needs you</Pill>
+        ) : job.returncode === 3 ? (
+          <Pill tone="info">LinkedIn asked for a pause</Pill>
         ) : (
           <Pill tone="bad">failed (exit {job.returncode})</Pill>
         )}

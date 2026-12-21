@@ -5,17 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
     <title>Job Agent</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23171717'/%3E%3Cpath d='M9 17l4 4 10-11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23171717'/%3E%3Cpath d='M9 17l4 4 10-11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+    />
     <script>
       // Theme and motion before the first paint, so the page never flashes the wrong theme.
       (function () {
         try {
-          var a = localStorage.getItem("ja-appearance") || "light";
-          var d = localStorage.getItem("ja-dark") || "graphite";
-          d = { geist: "graphite", raycast: "palette", warp: "ember", resend: "ink" }[d] || d; // ids before v0.1
+          var t = localStorage.getItem("ja-theme");
+          if (!t) {
+            var a = localStorage.getItem("ja-appearance") || "light";
+            t =
+              a === "dark" ||
+              (a === "system" &&
+                matchMedia("(prefers-color-scheme: dark)").matches)
+                ? "graphite"
+                : "light";
+          }
           var m = localStorage.getItem("ja-motion") || "full";
-          var dark = a === "dark" || (a === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
-          document.documentElement.dataset.theme = dark ? d : "light";
+          document.documentElement.dataset.theme = t;
           document.documentElement.dataset.motion = m;
         } catch (e) {}
       })();
