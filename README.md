@@ -6,8 +6,9 @@
 ![Windows | macOS](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-lightgrey.svg)
 [![Discord](https://img.shields.io/badge/chat-Discord-5865F2.svg?logo=discord&logoColor=white)](https://discord.gg/qUwmQeCcZ)
 
-**An AI agent that searches LinkedIn for the jobs you want, prepares the applications, and sends only the ones you
-approve, all from your own computer.**
+**An open-source, human-in-the-loop LLM agent that runs your LinkedIn job search end to end.** It plans its own next
+step, matches jobs to your resume, completes Easy Apply forms and learns from your decisions. Self-hosted, and works
+with Claude, GPT, Gemini, DeepSeek, Grok, or local models through Ollama.
 
 ## 1. What Job Apply Agent does
 

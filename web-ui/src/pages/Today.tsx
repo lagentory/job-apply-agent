@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, Check, CircleDashed, X } from "lucide-react";
+import { Check, CheckCircle2, CircleDashed, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef } from "react";
 import {
@@ -32,6 +32,13 @@ import { ease, NumberRoll, useMotionLevel } from "@/lib/motion";
 import type { RunJob, Today } from "@/lib/types";
 import { ago, cn, local, money } from "@/lib/utils";
 
+/** A run's message without the long page address and the "LinkedIn needs you" prefix. */
+const plainMessage = (m: string) =>
+  m
+    .replace(/^LinkedIn needs you:\s*/, "")
+    .replace(/^rate_limited:\s*/, "LinkedIn asked to slow down: ")
+    .replace(/\s*\(https?:[^)]*\)?/g, "");
+
 export function TodayPage() {
   const nav = useNav();
   const running = !!nav.data?.running;
@@ -56,16 +63,6 @@ export function TodayPage() {
 
   return (
     <>
-      {lr?.status === "blocked" && (
-        <div className="mb-4 flex items-center gap-3 rounded-card bg-bad-soft px-4 py-2.5 text-bad">
-          <AlertTriangle size={16} /> LinkedIn needs you:{" "}
-          {String(lr.stats.message ?? "").replace(
-            /^LinkedIn needs you:\s*/,
-            "",
-          )}
-          . Fix it in Job Agent Chrome; the agent tries again by itself too.
-        </div>
-      )}
       <PageHeader
         title={
           <>
@@ -187,7 +184,12 @@ export function TodayPage() {
             {lr ? (
               <>
                 <div className="flex flex-wrap items-center gap-2">
-                  Last: <Pill tone={toneOf(cls[lr.status])}>{lr.status}</Pill>
+                  Last:{" "}
+                  <Pill
+                    tone={lr.worked_again_at ? "plain" : toneOf(cls[lr.status])}
+                  >
+                    {lr.status}
+                  </Pill>
                   <span className="text-muted">
                     {local(lr.started_at)} · {money(lr.cost_usd, 3)}
                   </span>
@@ -195,7 +197,21 @@ export function TodayPage() {
                 {lr.stats.browser && (
                   <div className="mt-1 text-[13px] text-muted">
                     Browser: {lr.stats.browser}
-                    {lr.stats.message ? ` · ${lr.stats.message}` : ""}
+                    {lr.stats.message
+                      ? ` · ${plainMessage(lr.stats.message)}`
+                      : ""}
+                  </div>
+                )}
+                {lr.status === "blocked" && !lr.worked_again_at && (
+                  <div className="mt-1 text-[13px] text-warn">
+                    The agent tries again by itself. If LinkedIn asks you to
+                    sign in or solve a check, do it in Job Agent Chrome.
+                  </div>
+                )}
+                {lr.worked_again_at && (
+                  <div className="mt-1 flex items-center gap-1.5 text-[13px] text-good">
+                    <CheckCircle2 size={14} /> LinkedIn worked again at{" "}
+                    {local(lr.worked_again_at)}; nothing to fix.
                   </div>
                 )}
                 {lr.stats.steps && <Timeline steps={lr.stats.steps} />}

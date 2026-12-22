@@ -78,6 +78,8 @@ export interface Today {
       status: string;
       started_at: string;
       cost_usd: number;
+      /** After a blocked run: when LinkedIn first worked again. */
+      worked_again_at: string | null;
       stats: {
         browser?: string;
         message?: string;

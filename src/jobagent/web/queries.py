@@ -33,7 +33,7 @@ def today(ctx: UserContext, conn: sqlite3.Connection) -> dict[str, Any]:
     last_run = None
     if last:
         stats = json.loads(last["stats_json"] or "{}")
-        last_run = {**dict(last), "stats": stats}
+        last_run = {**dict(last), "stats": stats, "worked_again_at": _worked_again_at(ctx, conn, last)}
     attempts = report.attempts(conn, ctx.user_id, day)
     return {
         "day": day,
@@ -58,6 +58,28 @@ def today(ctx: UserContext, conn: sqlite3.Connection) -> dict[str, Any]:
         "daily": ctx.app.daily,
         "stopped": ctx.paths.stop_file.exists(),
     }
+
+
+def _worked_again_at(ctx: UserContext, conn: sqlite3.Connection, run: sqlite3.Row) -> str | None:
+    """When LinkedIn first worked again after a blocked daily run, else None.
+
+    Proof is a later search that read job cards, or a later apply run that took a job somewhere other than FAILED.
+    (Blocked ones end as "failed", so they never count.)"""
+    if run["status"] != "blocked":
+        return None
+    for r in conn.execute(
+        "SELECT kind, ended_at, stats_json FROM runs WHERE user_id = ? AND kind IN ('search', 'apply') "
+        "AND status = 'done' AND started_at >= ? ORDER BY started_at, rowid",
+        (ctx.user_id, run["ended_at"] or run["started_at"]),
+    ):
+        stats = json.loads(r["stats_json"] or "{}")
+        if r["kind"] == "search":
+            worked = bool(stats.get("cards"))
+        else:
+            worked = any(v != "FAILED" for v in (stats.get("results") or {}).values())
+        if worked:
+            return r["ended_at"]
+    return None
 
 
 def _stock(ctx: UserContext, conn: sqlite3.Connection) -> dict[str, Any]:

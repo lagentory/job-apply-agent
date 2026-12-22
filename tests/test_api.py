@@ -143,3 +143,29 @@ def test_answers_list_edit_and_delete(api):
     assert client.post(f"/api/answers/{ref}/delete", headers=h).json()["ok"]
     assert repo.get(ref) is None
     assert client.post(f"/api/answers/{ref}/delete", headers=h).json()["kind"] == "bad"
+
+
+@pytest.mark.parametrize(
+    ("kind", "status", "stats", "when", "clears"),
+    [
+        ("search", "done", {"cards": 40}, "2026-12-21 20:00:00", True),
+        ("apply", "done", {"results": {"1": "SUBMITTED"}}, "2026-12-21 20:00:00", True),
+        ("search", "done", {"cards": 0}, "2026-12-21 20:00:00", False),
+        ("apply", "done", {"results": {}}, "2026-12-21 20:00:00", False),
+        ("apply", "done", {"results": {"1": "FAILED"}}, "2026-12-21 20:00:00", False),
+        ("apply", "failed", {"results": {"1": "APPROVED"}}, "2026-12-21 20:00:00", False),
+        ("match", "done", {"jobs": 3}, "2026-12-21 20:00:00", False),
+        ("search", "done", {"cards": 40}, "2026-12-21 15:00:00", False),  # before the block
+    ],
+)
+def test_a_blocked_daily_run_is_cleared_by_linkedin_working_again(make_user, kind, status, stats, when, clears):
+    import json
+
+    from jobagent.web.queries import today
+
+    ctx, conn = make_user("alice")
+    add = "INSERT INTO runs(id, user_id, kind, started_at, ended_at, status, stats_json) VALUES (?,?,?,?,?,?,?)"
+    conn.execute(add, ("d", "alice", "daily", "2026-12-21 16:13:00", "2026-12-21 16:20:00", "blocked", "{}"))
+    assert today(ctx, conn)["last_run"]["worked_again_at"] is None
+    conn.execute(add, ("x", "alice", kind, when, when, status, json.dumps(stats)))
+    assert today(ctx, conn)["last_run"]["worked_again_at"] == (when if clears else None)

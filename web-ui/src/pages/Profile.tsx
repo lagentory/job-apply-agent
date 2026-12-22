@@ -41,12 +41,13 @@ export function ProfileFrame({
         />
         {toolbar}
       </PageHeader>
+      {children}
       {q.data?.error && (
-        <Card className="mb-3 border-transparent bg-bad-soft text-bad">
-          {q.data.error}
+        <Card className="mt-4 text-[13.5px]">
+          <b className="font-medium">This page's settings can't be read</b>
+          <div className="mt-1 text-muted">{q.data.error}</div>
         </Card>
       )}
-      {children}
     </>
   );
 }
