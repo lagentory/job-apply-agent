@@ -8,7 +8,7 @@ otherwise.
 
 1. [First-time setup](#first-time-setup): models and API key, your profile, job targets, limits
 2. [Daily use](#daily-use-web-ui): the tabs of the web app
-3. [Settings reference](#key-settings-dataconfigsettingstoml)
+3. [The Settings pages](#the-settings-pages), and the same [settings in a file](#key-settings-dataconfigsettingstoml)
 4. [Commands](#commands): the command line
 6. [When something needs you](#when-something-needs-you)
 7. [Running with Docker](#running-with-docker-optional) (optional)
@@ -16,29 +16,31 @@ otherwise.
 
 ## First-time setup
 
-Do these four steps once, in order. Until step 1 is done, the agent shows "Set your models" and runs nothing
-that needs a model.
+Do these four steps once, in order. **Profile** and **Settings** are at the bottom of the sidebar, below the status
+line. While something still stops the agent, they turn amber with a count; point at one to see what's missing, with
+a link to fix it. Until step 1 is done, the agent shows "Set your models" and runs nothing that needs a model.
 
 ### 1. Models and API key (Settings → AI models)
 
 1. **Main model** (matching, answers, tailoring) and **Fast model** (classifying questions), each written as
    `provider/model`, for example `anthropic/claude-opus-5-5` and `anthropic/claude-haiku-5-5`. Other providers
-   work too (OpenAI, Gemini, DeepSeek, OpenRouter, Groq, xAI, or local Ollama with no key).
+   work too (OpenAI, Gemini, DeepSeek, OpenRouter, Groq, xAI, or local Ollama with no key). The **Teacher model** and
+   **Optimizer budget** are only for prompt optimization; you can leave them for later.
 2. Under **Accounts**, click **+ the provider** (for example **+ Anthropic**), paste its **API key** and click **Test**: one
-   tiny call checks the model and key. Then **Save**. Accounts you have show with Test, Replace and Remove, and
-   which models use them.
+   tiny call checks the model and key. Then **Save**. Accounts you have show which models use them, with **Test** and
+   **Replace**; keys added here also have **Remove** (a key from `.env` is removed in that file).
 3. Keys are stored in `data\users\default\settings.env` and never shown in full again (only the last 4 characters).
 
 ### 2. Your profile, from your resume (Profile → Resume)
 
 1. **Drop your resume** (.pdf, .docx or .txt) on the page, then click **Use as my profile**. Importing takes a
    minute or two; progress shows on Today.
-2. **Check it under My resume**: contact, summary, jobs, education, skills, certifications. Every answer and
+2. **Check it under My resume** (the first of the page's two views): contact, summary, jobs, education, skills, certifications. Every answer and
    tailored resume is built from these facts. Fix anything with **Edit** or **Add** on its section; edits are saved
    as corrections, so they survive importing the file again.
 3. Click **Review & approve**. Click **Render now** to get the resume the agent sends (PDF and DOCX); the preview
    beside your resume says when it's out of date, and **Layout** sets its font, size and margins.
-4. Optional: **Compare with LinkedIn** reads your LinkedIn profile and lists what differs, the items needing a
+4. Optional: the second view, **Compare with LinkedIn**, reads your LinkedIn profile and lists what differs, the items needing a
    decision first. Copy items either way, one at a time or all at once.
 
 Command-line alternative ([Commands](#commands)): `jobagent profile import-resume <file>`, then
@@ -50,22 +52,22 @@ Command-line alternative ([Commands](#commands)): `jobagent profile import-resum
    example "Vancouver, BC" with on-site, hybrid and remote, and "Canada" with remote only), how recent a posting must
    be, its LinkedIn options (Easy Apply only, experience levels), words and a minimum salary to skip, and the resume
    sent with these jobs. **Add a LinkedIn target** starts from your first target's places and options;
-   **Duplicate** copies one.
-2. **Companies to never apply to** is one list for every target.
-3. Turn a target off to pause it without deleting it. Later, **More titles to search** suggests titles your good
+   **Duplicate** copies one. There are no shared defaults: changing one target never changes another.
+2. **Never apply to** is one list of companies for every target: click **Edit list**.
+3. Switch off **Search this target** to pause one without deleting it. Later, **More titles to search** suggests titles your good
    matches use, one click each.
 
 ### 4. Limits, then let it work (Settings)
 
 Check these before the first day. New installs start with:
 
-| Setting | Default | Meaning |
-|---|---|---|
-| Applications sent per day | 5 | the daily goal and cap; raise it once you trust what the agent prepares |
-| Model spend per day | $1.00 | all model calls together; the agent stops spending at this |
-| Approve without me when the score is above | 0 (off) | prepared applications scoring above this, with nothing flagged to check, are sent without you; **0 = you approve every one**. 70 is a common choice once you trust the matching |
-| Working hours (Agent) | 09:00–21:00 | when the agent loop works |
-| Start at (Daily run) | 09:00, weekdays | the scheduled search, match and prepare |
+| Setting | Where | Default | Meaning |
+|---|---|---|---|
+| Applications sent per day | Agent → Applying | 5 | the daily goal and cap; raise it once you trust what the agent prepares |
+| Model spend per day | AI models → Spending | $1.00 | all model calls together; the agent stops spending at this |
+| Approve without me when the score is above | Agent → Applying | 0 (off) | prepared applications scoring above this, with nothing flagged to check, are sent without you; **0 = you approve every one**. 70 is a common choice once you trust the matching |
+| Working hours | General → Schedule | 09:00–21:00 | when the agent loop works |
+| Daily run starts at | General → Schedule | 09:00 | the scheduled search, match and prepare; **Weekdays only** is on |
 
 That's all: the **agent loop starts by itself**. It searches your targets, matches jobs against your profile,
 prepares applications up to LinkedIn's review page and puts them in **Review**, asks on **Questions** when a form
@@ -87,8 +89,9 @@ asks something your profile and earlier answers don't cover, and sends what you 
 ## Daily use (web UI)
 
 Open http://localhost:8765. Pick a theme (Light, Dark, or a named one such as Rosé Pine, Catppuccin, One Dark,
-Dracula, Night Owl or Tokyo Night) and how much motion you want at the top of **Settings → General**; Ctrl-K opens the command menu. On Matches, `J`/`K` move between
-jobs, `A` applies, `S` skips and `U` undoes.
+Dracula, Night Owl or Tokyo Night) and how much motion you want at the top of **Settings → General**; both are saved
+in that browser only. Ctrl-K opens the command menu. On Matches, `J`/`K` move between jobs, `A` applies, `S` skips
+and `U` undoes.
 
 | Tab | What you do there |
 |---|---|
@@ -99,10 +102,29 @@ jobs, `A` applies, `S` skips and `U` undoes.
 | **Applications** | Each application, with its per-step timeline (time, cost, fields, where it stopped) |
 | **Runs** | Background runs and their logs |
 | **Reports** | Per-day numbers (found, skipped, needs your call, prepared, approved, submitted, cost) and by job target; daily reports, the eval bench and the safety gate's state |
-| **Profile** | **Job targets**: one card per target with its titles, places, LinkedIn options, skip rules and resume, plus the companies to never apply to. **Resume**: your resume, editable section by section, beside its rendered PDF; **Compare with LinkedIn** lists the differences, the ones needing a decision first, with copy-all actions. **Answers**: your saved answers to application questions, to search, edit or delete; answers about one company or job are kept with that job only |
-| **Settings** | Five pages: General (theme, schedule, notifications), AI models (models, accounts, spending), Agent, Browser, and Advanced for fine-tuning, grouped under small headings. Search finds any option. Each option saves as you change it, and **Reset** puts back its default. A checklist at the top lists anything still stopping the agent |
+| **Profile** | **Job targets**: one card per target with its titles, places, LinkedIn options, skip rules and resume, plus the companies to never apply to. **Resume**: your resume, editable section by section, beside its rendered PDF; **Compare with LinkedIn** lists the differences, the ones needing a decision first, with copy-all actions. **Answers**: all your saved answers to application questions, to edit or delete, with filters by topic, reuse and answer type. Answers about one company or job show dimmed and are used for that job only; **Reuse for other jobs** changes that |
+| **Settings** | Everything you can configure, on five pages: see [The Settings pages](#the-settings-pages) |
+
+## The Settings pages
+
+| Page | What's on it |
+|---|---|
+| **General** | Theme and motion; **Schedule** (time zone, working hours, work all day, when the daily run starts, weekdays only, random delay); **Notifications** (channels, when to notify, and the ntfy or Telegram details) |
+| **AI models** | **Models**; **Accounts** (your API keys); **Spending** (model spend per day, budget kept for sending, weekly bench budget) |
+| **Agent** | **Applying** (mode, applications per day, approving without you, retries); **Review** (its size, the Matcher's "apply" score); **Answers** (how sure the agent must be to answer by itself); **Searching** (how often and how deep); **Tailoring** (tailored resumes and cover letters) |
+| **Browser** | **Job Agent Chrome**: whether it's reachable, and buttons to open LinkedIn pages in it; **Pacing** (pauses between actions, timeouts) |
+| **Advanced** | Fine-tuning you can leave alone: keeping a backlog of good jobs, and the daily run's internals |
+
+- **Changing an option:** switches, lists and numbers save as you change them and show **✓ Saved**. A dot marks
+  anything you changed; **Reset to …** puts its default back.
+- **Finding one:** **Search settings** looks through every page; **Changed** lists only what you changed.
+- **Setup checklist:** shows at the top while something still stops the agent, and disappears when all is done.
+- The resume's font, size and margins are on **Profile → Resume**, under **Layout**.
 
 ## Key settings (`data/config/settings.toml`)
+
+The same settings by their names in the file, for editing by hand. A value changed on the Settings pages wins over
+the file.
 
 | Setting | What it does |
 |---|---|
@@ -162,8 +184,8 @@ The agent works on its own until it needs you. The **Agent** panel on **Today** 
 | **LinkedIn needs you** | LinkedIn signed you out, or asks for a code or a CAPTCHA | Do it yourself in the Job Agent Chrome window. The agent never types your password or solves a CAPTCHA. It also tries again by itself after 30 minutes (then 1, 2, up to 4 hours), so it picks up once you've fixed it. |
 | **LinkedIn pause** | LinkedIn asked to slow down ("Too Many Requests", "unusual activity") | Nothing. Browser work waits 30 minutes (doubling each time it happens again that day, up to 4 hours) and then resumes by itself; matching and other work without the browser carry on. |
 | **Chrome not reachable** | The Job Agent Chrome window is closed | Open **Job Agent Chrome** (Windows: the Desktop shortcut; Mac: `~/Applications`). |
-| **Set your models** | No AI model or key yet | Settings → AI models (first-time setup, step 1). |
-| **Budget spent** | Today's model spend reached your daily budget | Nothing; it carries on tomorrow. Or raise **Model spend per day** in Settings. |
+| **Set your models** | No AI model chosen yet | Settings → AI models (first-time setup, step 1). |
+| **Budget spent** | Today's model spend reached your daily budget | Nothing; it carries on tomorrow. Or raise **Model spend per day** in Settings → AI models. |
 | **Goal met** | Today's number of applications is sent | Nothing; it keeps a stock of good jobs for the next days. |
 | **Outside hours** | Outside the agent's working hours (09:00–21:00 by default) | Nothing, or change **Working hours** in Settings → General. |
 | **Paused** | You paused it | Click **Resume**. |

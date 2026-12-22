@@ -165,7 +165,7 @@ def decide(o: Observation, s: AgentSettings, now_utc: datetime) -> Decision:
     if o.paused:
         return Decision(PAUSED, "Paused: press Resume to let the agent work.", wait_s=WAIT_YOU_S)
     if o.setup:
-        return Decision(SETUP, f"Set {o.setup} on Settings → Models and keys to start.", wait_s=WAIT_YOU_S)
+        return Decision(SETUP, f"Set {o.setup} on Settings → AI models to start.", wait_s=WAIT_YOU_S)
     if not o.in_hours:
         return Decision(OUTSIDE_HOURS, f"Outside working hours ({s.hours}).", wait_s=max(60, o.seconds_to_hours))
     if o.daily_running:
@@ -688,7 +688,11 @@ class AgentLoop:
         """One turn: observe, decide, act (or wait). Returns seconds until the next look."""
         ctx = self.ctx
         if not ctx.app.agent.enabled:
-            self.last = {"action": OFF, "reason": "The agent loop is off (Settings → Agent).", "at": _now_iso()}
+            self.last = {
+                "action": OFF,
+                "reason": "The agent loop is off (turn on Work all day in Settings → General).",
+                "at": _now_iso(),
+            }
             self.runner.auto_prepare()  # the old Review refill keeps working
             return max(60, ctx.app.daily.auto_prepare_minutes * 60 or IDLE_S)
         with self._lock:

@@ -1,4 +1,4 @@
-# App settings (no secrets, no LLM provider choice: those are set on Settings -> Models and keys, or in .env).
+# App settings (no secrets, no LLM provider choice: those are set on Settings -> AI models, or in .env).
 # New installs start from this file. Change values on the Settings page, or copy it to data/config/settings.toml.
 # The defaults are deliberately careful: a few applications a day, and you approve every one. Raise them once
 # you trust what the agent prepares.

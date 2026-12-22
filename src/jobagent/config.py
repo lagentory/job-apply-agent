@@ -46,7 +46,7 @@ def project_env_file(root: Path = PROJECT_ROOT) -> Path:
 # --------------------------------------------------------------------------- .env
 
 
-NO_MODELS = "No models set yet: choose the main and fast models and add an API key on Settings → Models and keys."
+NO_MODELS = "No models set yet: choose the main and fast models and add an API key on Settings → AI models."
 
 
 class LLMSettings(BaseSettings):
@@ -143,7 +143,7 @@ def load_llm_settings(user_id: str, root: Path = PROJECT_ROOT) -> LLMSettings:
         settings = LLMSettings(_env_file=tuple(files) or None, **_settings_page_llm(data_dir, user_id))  # type: ignore[call-arg]
     except Exception as exc:  # pydantic ValidationError -> friendly message
         raise ConfigError(
-            "Model settings are invalid. Fix them on Settings → Models and keys (or JOBAGENT_LLM_JUDGE and "
+            "Model settings are invalid. Fix them on Settings → AI models (or JOBAGENT_LLM_JUDGE and "
             f"JOBAGENT_LLM_FAST in .env).\nDetails: {exc}"
         ) from exc
     settings.data_dir = data_dir

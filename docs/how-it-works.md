@@ -51,7 +51,7 @@ If a step changes nothing, that action is stalled for 30 minutes so the loop can
 It stops only when the goal is met and the stock is full (or today's searches are used), the budget is spent (a $0.20 reserve is kept for sending), it's outside its
 hours, or it needs you: approvals, questions, a LinkedIn sign-in or CAPTCHA, or Job Agent Chrome closed. The
 **Agent** panel on Today shows what it's doing, what it waits for and today's decisions, with **Take next step
-now**. Turn it off under Settings → Agent; the 09:00 daily run and the Review refill below then work as before.
+now**. Turn off **Work all day** under Settings → General; the 09:00 daily run and the Review refill below then work as before.
 
 **Review keeps itself stocked**:
 

@@ -100,7 +100,7 @@ if ($LASTEXITCODE -ne 0) {
 
 Write-Step 'Installed'
 Write-Host 'Next, in the web app (http://localhost:8765):'
-Write-Host '  1. Settings > Models and keys: choose your models, paste an API key, Test, then Save changes.'
+Write-Host '  1. Settings > AI models: choose your models, then add an account: paste its API key, Test, Save.'
 Write-Host '  2. Profile > Resume: add your resume and approve the profile.'
 Write-Host '  3. Profile > Job targets: add the titles and places you want.'
 Write-Host '  4. Settings: check the daily limits.'

@@ -47,7 +47,7 @@ def api_key_for(ctx: UserContext, model: str) -> str | None:
 def check_roles(ctx: UserContext) -> list[str]:
     """Problems that would stop an LLM call. Empty list = every role is usable."""
     if missing := ctx.llm.missing():
-        return [f"{', '.join(missing)} not set (Settings → Models and keys, or .env)"]
+        return [f"{', '.join(missing)} not set (Settings → AI models, or .env)"]
     problems: list[str] = []
     for role in ROLES:
         model = ctx.llm.model_for(role)
@@ -56,7 +56,7 @@ def check_roles(ctx: UserContext) -> list[str]:
             continue
         if provider in PROVIDER_KEY_VARS and api_key_for(ctx, model) is None:
             names = " or ".join(PROVIDER_KEY_VARS[provider])
-            problems.append(f"role '{role}' uses {model}, but {names} is not set (Settings → Models and keys, or .env)")
+            problems.append(f"role '{role}' uses {model}, but {names} is not set (Settings → AI models, or .env)")
     return problems
 
 
@@ -71,7 +71,7 @@ def build_lm(
     key = api_key_for(ctx, model)
     if provider in PROVIDER_KEY_VARS and key is None:
         names = " or ".join(PROVIDER_KEY_VARS[provider])
-        raise ConfigError(f"Role '{role}' uses {model}, but {names} is not set. Add it on Settings → Models and keys.")
+        raise ConfigError(f"Role '{role}' uses {model}, but {names} is not set. Add it on Settings → AI models.")
     if key is not None:
         kwargs["api_key"] = key
     return MeteredLM(

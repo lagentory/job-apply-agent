@@ -115,8 +115,8 @@ export function AgentPanel() {
       <Section title="Agent">
         <Card className="text-muted">
           The agent loop is off: only the daily run and the Review refill work.{" "}
-          <Link to="/settings/$page" params={{ page: "advanced" }}>
-            Turn it on in Settings
+          <Link to="/settings/$page" params={{ page: "general" }}>
+            Turn on Work all day in Settings
           </Link>
           .
         </Card>
@@ -187,8 +187,8 @@ export function AgentPanel() {
                   add titles or places to your job targets
                 </Link>
                 , or raise "Extra searches per day" in{" "}
-                <Link to="/settings/$page" params={{ page: "advanced" }}>
-                  Settings
+                <Link to="/settings/$page" params={{ page: "agent" }}>
+                  Settings → Agent
                 </Link>
                 .
               </p>

@@ -84,7 +84,7 @@ fi
 
 step "Installed"
 echo "Next, in the web app (http://localhost:8765):"
-echo "  1. Settings → Models and keys: choose your models, paste an API key, Test, then Save changes."
+echo "  1. Settings → AI models: choose your models, then add an account: paste its API key, Test, Save."
 echo "  2. Profile → Resume: add your resume and approve the profile."
 echo "  3. Profile → Job targets: add the titles and places you want."
 echo "  4. Settings: check the daily limits."

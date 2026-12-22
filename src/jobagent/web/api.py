@@ -170,7 +170,7 @@ def build_api(
     @api.post("/agent/step", **post)
     def agent_step() -> dict[str, Any]:
         if runner.agent is None or not ctx.app.agent.enabled:
-            return done("The agent loop is off (Settings → Agent).", "warn")
+            return done("The agent loop is off (turn on Work all day in Settings → General).", "warn")
         if ctx.paths.stop_file.exists():
             return done("Paused: resume first.", "bad")
         runner.agent.step_now()
