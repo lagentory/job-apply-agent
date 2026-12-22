@@ -113,6 +113,10 @@ _CONTENT_CLASSES = (
 _FIELD_ROLES = {"textbox", "combobox", "listbox", "radiogroup", "group", "checkbox", "radio", "spinbutton"}
 _VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 
+# The buttons that move an Easy Apply dialog on. While one is offered, LinkedIn isn't blocking: the dialog's text is
+# the application (its last page shows your answers as plain text, with no form fields to recognise them by).
+_STEP_BUTTON = re.compile(r"(submit application|next|continue to next step|review( your application)?)", re.I)
+
 
 class _OutsideForms(HTMLParser):
     def __init__(self) -> None:
@@ -123,6 +127,9 @@ class _OutsideForms(HTMLParser):
         self.alerts: list[bool] = []
         self.parts: list[str] = []
         self.field_names: list[str] = []  # each form field's accessible name: the question's own words
+        self.alert_parts: set[int] = set()  # indexes in parts that came from an alert
+        self.dialogs: list[list[int | bool]] = []  # open dialogs: [element depth, first part, offers a step button]
+        self.button: tuple[int, list[str]] | None = None  # the open button: (element depth, its text)
 
     def _field_name(self, tag: str, a: dict[str, str | None]) -> None:
         role = a.get("role") or ""
@@ -143,15 +150,34 @@ class _OutsideForms(HTMLParser):
         self.alerts.append(is_alert)
         self.depth += ignored
         self.alert += is_alert
+        if tag == "dialog" or a.get("role") == "dialog":
+            self.dialogs.append([len(self.stack), len(self.parts), False])
+        elif tag == "button" and self.dialogs:
+            self.button = (len(self.stack), [])
 
     def handle_endtag(self, tag: str) -> None:
         if tag in _VOID or not self.stack:
             return
+        depth = len(self.stack)
+        if self.button and self.button[0] == depth:
+            if self.dialogs and _STEP_BUTTON.fullmatch(" ".join("".join(self.button[1]).split())):
+                self.dialogs[-1][2] = True
+            self.button = None
+        if self.dialogs and self.dialogs[-1][0] == depth:
+            _, first, working = self.dialogs.pop()
+            if working:
+                for i in range(first, len(self.parts)):
+                    if i not in self.alert_parts:
+                        self.parts[i] = " "
         self.depth -= self.stack.pop()
         self.alert -= self.alerts.pop()
 
     def handle_data(self, data: str) -> None:
+        if self.button:
+            self.button[1].append(data)
         if self.depth == 0 or self.alert > 0:
+            if self.alert > 0:
+                self.alert_parts.add(len(self.parts))
             self.parts.append(data)
 
 

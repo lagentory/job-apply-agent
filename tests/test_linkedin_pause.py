@@ -54,6 +54,33 @@ def test_linkedins_own_messages_still_count():
     assert detect(JOB, check, "Let's do a quick security check").state is PageState.CHECKPOINT
 
 
+def _apply_dialog(body: str, button: str) -> str:
+    return (
+        "<html><body><main><h1>Senior Engineer</h1></main><dialog open><header><h2>Apply to Acme</h2></header>"
+        f"<div>{body}</div><footer><button><span><span>{button}</span></span></button></footer></dialog></body></html>"
+    )
+
+
+def test_the_review_page_quoting_the_words_is_not_a_rate_limit():
+    """The last Easy Apply page shows questions and answers as plain text, without any form field."""
+    url = "https://www.linkedin.com/jobs/view/1/"
+    body = "<p>That API rejects calls with 'Too Many Requests' errors (HTTP 429). What now?</p><p>Back off.</p>"
+    for button in ("Submit application", "Review", "Next", "Continue to next step"):
+        assert detect(url, _apply_dialog(body, button), "Too Many Requests").ok, button
+
+
+def test_a_block_shown_in_or_behind_the_apply_dialog_still_counts():
+    url = "https://www.linkedin.com/jobs/view/1/"
+    limit = "You've reached the daily limit"
+    # the message replaced the application: no step button left
+    assert not detect(url, _apply_dialog(f"<p>{limit}</p>", "Got it"), limit).ok
+    # LinkedIn's alert inside a dialog that still has its button
+    assert not detect(url, _apply_dialog(f'<div role="alert">{limit}</div>', "Submit application"), limit).ok
+    # on the page behind the dialog
+    page = _apply_dialog("<p>ok</p>", "Submit application").replace("Senior Engineer", limit)
+    assert not detect(url, page, limit).ok
+
+
 def test_cooldown_doubles_up_to_four_hours_and_resets(tmp_path):
     t = NOW
     assert cooldown.active(tmp_path, t) is None
