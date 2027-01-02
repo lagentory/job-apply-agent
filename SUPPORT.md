@@ -3,7 +3,7 @@
 - **How do I…?** Start with the [user manual](docs/user-manual.md), especially
   [When something needs you](docs/user-manual.md#when-something-needs-you), and
   [How it works](docs/how-it-works.md).
-- **Questions and ideas:** ask on [Discord](https://discord.gg/qUwmQeCcZ) or in the repository's
+- **Questions and ideas:** ask on [Discord](https://discord.gg/j5Ftmags7q) or in the repository's
   **Discussions**. Someone else probably has the same question.
 - **Something is broken:** open an issue with the **Bug report** template. Include the steps, what you expected,
   and the relevant lines from `docker compose logs agent`, with personal details removed.

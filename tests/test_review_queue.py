@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 
 from jobagent.apply import review_queue as rq
 
 
 def _job(conn, user, job_id, score, status="NEEDS_REVIEW", label=None, easy=1, posted=None, created=None):
+    created = created or datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")  # fresh: old jobs are never prepared
     mj = json.dumps({"user_label": {"decision": label}} if label else {})
     conn.execute(
         "INSERT INTO jobs (user_id, job_id, url, title, status, match_score, match_json, easy_apply, posted_at, "
@@ -21,8 +23,8 @@ def _job(conn, user, job_id, score, status="NEEDS_REVIEW", label=None, easy=1, p
             mj,
             easy,
             posted,
-            created or "2026-12-10 12:00:00",
-            created or "2026-12-10 12:00:00",
+            created,
+            created,
         ),
     )
 
