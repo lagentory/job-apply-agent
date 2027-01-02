@@ -4,7 +4,7 @@
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)
 ![Runs locally](https://img.shields.io/badge/runs-locally-2496ED.svg)
 ![Windows | macOS](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-lightgrey.svg)
-[![Discord](https://img.shields.io/badge/chat-Discord-5865F2.svg?logo=discord&logoColor=white)](https://discord.gg/qUwmQeCcZ)
+[![Discord](https://img.shields.io/badge/chat-Discord-5865F2.svg?logo=discord&logoColor=white)](https://discord.gg/j5Ftmags7q)
 
 **An open-source, human-in-the-loop LLM agent that runs your LinkedIn job search end to end.** It plans its own next
 step, matches jobs to your resume, completes Easy Apply forms and learns from your decisions. Self-hosted, and works
@@ -202,7 +202,7 @@ Job Apply Agent is built to help one person apply to jobs that really fit them, 
 
 ## Community
 
-**[Join us on Discord](https://discord.gg/qUwmQeCcZ)** to ask questions, share how you use the agent, and hear about new
+**[Join us on Discord](https://discord.gg/j5Ftmags7q)** to ask questions, share how you use the agent, and hear about new
 releases. Never post your API keys, LinkedIn session or personal details there.
 
 ## Contributing
@@ -210,7 +210,7 @@ releases. Never post your API keys, LinkedIn session or personal details there.
 Contributions are welcome: bug reports, fixes, new model providers, and documentation. See
 **[CONTRIBUTING.md](CONTRIBUTING.md)** for the development setup (including a sandbox web app with made-up data,
 no LinkedIn or API key needed), the checks to run, and the project's rules. Everyone taking part follows the
-[Code of Conduct](CODE_OF_CONDUCT.md). Questions go to [Discord](https://discord.gg/qUwmQeCcZ) or Discussions;
+[Code of Conduct](CODE_OF_CONDUCT.md). Questions go to [Discord](https://discord.gg/j5Ftmags7q) or Discussions;
 see [SUPPORT.md](SUPPORT.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Security
